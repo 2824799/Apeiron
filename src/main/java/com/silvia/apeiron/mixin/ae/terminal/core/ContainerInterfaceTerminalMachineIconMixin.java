@@ -16,12 +16,13 @@ import gregtech.api.metatileentity.implementations.MTEHatch;
 @Mixin(value = ContainerInterfaceTerminal.class, remap = false)
 public abstract class ContainerInterfaceTerminalMachineIconMixin {
 
+    // Older AE2 releases call getDisplayRep once; the selector still wraps every call on newer releases.
     @WrapOperation(
         method = "updateList",
         at = @At(
             value = "INVOKE",
             target = "Lappeng/api/util/IInterfaceViewable;getDisplayRep()Lnet/minecraft/item/ItemStack;"),
-        require = 2)
+        require = 1)
     private ItemStack apeiron$includeMachineIcon(IInterfaceViewable machine, Operation<ItemStack> original) {
         ItemStack icon = original.call(machine);
         if (icon != null || !(machine instanceof MTEHatch hatch)

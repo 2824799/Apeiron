@@ -21,7 +21,10 @@ import gregtech.api.recipe.RecipeMap;
 @Mixin(value = GuiInterfaceTerminal.class, remap = false)
 public abstract class GuiInterfaceTerminalMachineNameMixin {
 
-    @Inject(method = "translateRawName", at = @At("HEAD"), cancellable = true)
+    @Inject(
+        method = "translateRawName(Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/item/ItemStack;)Ljava/lang/String;",
+        at = @At("HEAD"),
+        cancellable = true)
     private static void apeiron$localizeMachineTitle(String rawName, String suffix, ItemStack icon,
         CallbackInfoReturnable<String> cir) {
         if (rawName == null || !rawName.startsWith("gt.blockmachines.")

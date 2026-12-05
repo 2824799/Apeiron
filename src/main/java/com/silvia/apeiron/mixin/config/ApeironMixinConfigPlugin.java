@@ -38,6 +38,11 @@ public final class ApeironMixinConfigPlugin implements IMixinConfigPlugin {
         if (feature == com.silvia.apeiron.config.MixinFeature.MESSTECH)
             return com.silvia.apeiron.compat.MessTechContracts.supports(name, targetClassName);
         switch (name) {
+            case "GuiInterfaceTerminalMachineNameMixin":
+                return DependencyCapabilities.hasMethod(
+                    targetClassName,
+                    "translateRawName",
+                    "(Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/item/ItemStack;)Ljava/lang/String;");
             case "InfinityInventoryOperationsMixin":
                 return DependencyCapabilities.hasMethod(
                     targetClassName,
