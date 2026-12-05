@@ -4,7 +4,9 @@ import java.math.BigInteger;
 import java.util.Objects;
 import java.util.UUID;
 
+import com.gtnewhorizon.gtnhlib.teams.TeamManager;
 import com.silvia.apeiron.api.machine.energy.WirelessEnergyNetwork;
+import com.silvia.apeiron.compat.DependencyCapabilities;
 
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.WirelessNetworkManager;
@@ -14,10 +16,13 @@ public enum GTWirelessEnergyNetwork implements WirelessEnergyNetwork {
 
     INSTANCE;
 
+    private static final boolean TEAM_ACCOUNTS = DependencyCapabilities
+        .hasClass("gregtech.common.misc.WirelessTeamData");
+
     @Override
     public BigInteger getAvailableEUBig(final UUID owner) {
         Objects.requireNonNull(owner, "owner");
-        return GlobalEnergyWorldSavedData.INSTANCE == null ? BigInteger.ZERO : WirelessNetworkManager.getUserEU(owner);
+        return hasAccount(owner) ? WirelessNetworkManager.getUserEU(owner) : BigInteger.ZERO;
     }
 
     @Override
@@ -26,7 +31,12 @@ public enum GTWirelessEnergyNetwork implements WirelessEnergyNetwork {
         Objects.requireNonNull(amount, "amount");
         if (amount.signum() < 0) throw new IllegalArgumentException("Wireless EU debit must be nonnegative");
         if (amount.signum() == 0) return true;
+        return hasAccount(owner) && WirelessNetworkManager.addEUToGlobalEnergyMap(owner, amount.negate());
+    }
+
+    private static boolean hasAccount(UUID owner) {
+        // In newer GT, an unassigned machine owner has no team account to query or debit.
         return GlobalEnergyWorldSavedData.INSTANCE != null
-            && WirelessNetworkManager.addEUToGlobalEnergyMap(owner, amount.negate());
+            && (!TEAM_ACCOUNTS || TeamManager.getTeamByPlayer(owner) != null);
     }
 }

@@ -25,6 +25,7 @@ import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
 import com.silvia.apeiron.mixin.gregtech.output.MultiBlockProcessingAccessor;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.util.item.AEItemStack;
 import gregtech.api.metatileentity.BaseMetaTileEntity;
@@ -34,7 +35,6 @@ import gregtech.api.util.GTRecipe;
 import gregtech.api.util.GTRecipeBuilder;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gregtech.common.tileentities.machines.multi.beamcrafting.MTEBeamCrafter;
 import gregtech.loaders.postload.recipes.beamcrafter.BeamCrafterMetadata;
@@ -270,7 +270,7 @@ public final class BeamCrafterParticleSmoke {
                     : ApeironMachines.INFINITE_ENERGY_HATCH_OFFSET));
         UUID owner = UUID.randomUUID();
         tile.setOwnerUuid(owner);
-        WirelessNetworkManager.setUserEU(owner, BigInteger.TEN.pow(100));
+        WirelessTestAccounts.setBalance(owner, BigInteger.TEN.pow(100));
         MTEInfiniteEnergyHatch hatch = (MTEInfiniteEnergyHatch) tile.getMetaTileEntity();
         machine.mEnergyHatches.add(hatch);
         return hatch;
@@ -409,7 +409,7 @@ public final class BeamCrafterParticleSmoke {
                 else addParticles(source, 0, first);
                 if (!sameParticle && mode != 0) addParticles(source, mode == 3 ? 1 : 0, second);
                 machine.addInputBusToMachineList(source.getBaseMetaTileEntity(), 0);
-                if (mode == 6) WirelessNetworkManager.setUserEU(hatch.getOwnerUuid(), BigInteger.ZERO);
+                if (mode == 6) WirelessTestAccounts.setBalance(hatch.getOwnerUuid(), BigInteger.ZERO);
                 BigInteger before = source.getBuffers()
                     .get(0)
                     .getItemAmountBig();

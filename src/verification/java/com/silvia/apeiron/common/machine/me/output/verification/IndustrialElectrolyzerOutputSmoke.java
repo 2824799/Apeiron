@@ -23,6 +23,7 @@ import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.compat.DependencyCapabilities;
 import com.silvia.apeiron.config.ApeironConfig;
 import com.silvia.apeiron.mixin.gregtech.output.MultiBlockProcessingAccessor;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.api.AEApi;
 import appeng.api.implementations.items.IStorageCell;
@@ -43,7 +44,6 @@ import gregtech.api.util.GTRecipeBuilder;
 import gregtech.api.util.VoidProtectionHelper;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 
 /** Exercises native void protection and real electrolyzer startup without Apeiron energy hatches. */
@@ -274,7 +274,7 @@ public final class IndustrialElectrolyzerOutputSmoke {
         state.setVoltageSetting(8);
         state.setTargetDuration(1);
         BigInteger balance = BigInteger.valueOf(100000);
-        WirelessNetworkManager.setUserEU(owner, balance);
+        WirelessTestAccounts.setBalance(owner, balance);
         MTEInfiniteMEOutputAssembly output = InfiniteMEOutputAssemblySmoke.assembly();
         if (missing == 0)
             check(controller.addToMachineList(output.getBaseMetaTileEntity(), 0), "dual output registration failed");
@@ -327,7 +327,7 @@ public final class IndustrialElectrolyzerOutputSmoke {
                         .equals(BigInteger.valueOf(8)),
                     "failed output check consumed inputs or started recipe");
                 check(
-                    WirelessNetworkManager.getUserEU(owner)
+                    WirelessTestAccounts.getBalance(owner)
                         .equals(balance),
                     "failed output check charged energy");
                 return;

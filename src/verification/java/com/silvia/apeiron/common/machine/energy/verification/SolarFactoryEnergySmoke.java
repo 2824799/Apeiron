@@ -21,6 +21,7 @@ import com.silvia.apeiron.common.machine.me.output.verification.InfiniteMEOutput
 import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
@@ -39,7 +40,6 @@ import gregtech.api.util.GTUtility;
 import gregtech.api.util.recipe.SolarFactoryRecipeData;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gregtech.common.tileentities.machines.multi.MTESolarFactory;
 
@@ -134,7 +134,7 @@ public final class SolarFactoryEnergySmoke {
         state(factory).setVoltageSetting(32);
         state(factory).setParallelSettingBig(parallel);
         state(factory).setTargetDuration(3);
-        WirelessNetworkManager.setUserEU(owner, HUGE.multiply(BigInteger.valueOf(100000)));
+        WirelessTestAccounts.setBalance(owner, HUGE.multiply(BigInteger.valueOf(100000)));
         return owner;
     }
 
@@ -205,10 +205,10 @@ public final class SolarFactoryEnergySmoke {
         WirelessRecipeState restored = new WirelessRecipeState();
         restored.load(save.getCompoundTag("ApeironWirelessRecipe"));
         check(itemOutputs(restored).equals(expected), "solar adjusted outputs lost on reload");
-        BigInteger before = WirelessNetworkManager.getUserEU(owner);
+        BigInteger before = WirelessTestAccounts.getBalance(owner);
         for (int tick = 0; tick < duration; tick++) check(factory.onRunningTick(null), "solar debit failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(before.subtract(state(factory).getTotalEUBig())),
             "solar exact energy debit changed");
         factory.complete();
@@ -287,9 +287,9 @@ public final class SolarFactoryEnergySmoke {
         Factory factory = new Factory(recipe(true, requiredTier), 2);
         UUID owner = energy(factory, true, HUGE);
         if (receiver) output(factory);
-        if (!funded) WirelessNetworkManager.setUserEU(owner, BigInteger.ONE);
+        if (!funded) WirelessTestAccounts.setBalance(owner, BigInteger.ONE);
         MTEInfinitePatternInputAssembly input = input(factory, HUGE.multiply(BigInteger.valueOf(2)), 2, wafers);
-        BigInteger before = WirelessNetworkManager.getUserEU(owner);
+        BigInteger before = WirelessTestAccounts.getBalance(owner);
         BigInteger inputs = input.getBuffers()
             .get(0)
             .getItemAmountBig();
@@ -299,7 +299,7 @@ public final class SolarFactoryEnergySmoke {
                 .get(0)
                 .getItemAmountBig()
                 .equals(inputs)
-                && WirelessNetworkManager.getUserEU(owner)
+                && WirelessTestAccounts.getBalance(owner)
                     .equals(before),
             "rejected solar recipe spent resources");
     }

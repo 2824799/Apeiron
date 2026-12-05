@@ -38,6 +38,11 @@ public final class ApeironMixinConfigPlugin implements IMixinConfigPlugin {
         if (feature == com.silvia.apeiron.config.MixinFeature.MESSTECH)
             return com.silvia.apeiron.compat.MessTechContracts.supports(name, targetClassName);
         switch (name) {
+            case "InfinityInventoryOperationsMixin":
+                return DependencyCapabilities.hasMethod(
+                    targetClassName,
+                    "injectItems",
+                    "(Lappeng/api/storage/data/IAEStack;Lappeng/api/config/Actionable;Lappeng/api/networking/security/BaseActionSource;)Lappeng/api/storage/data/IAEStack;");
             case "CraftingCPUTaskOrderingMixin":
                 return DependencyCapabilities
                     .hasDeclaredField(targetClassName, "priorityComparator", "Ljava/util/Comparator;")

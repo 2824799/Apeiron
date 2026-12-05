@@ -23,10 +23,10 @@ import net.minecraftforge.fluids.FluidStack;
 import com.silvia.apeiron.Apeiron;
 import com.silvia.apeiron.common.machine.me.input.MTEInfinitePatternInputAssembly;
 import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import gregtech.api.recipe.RecipeMap;
 import gregtech.api.util.GTRecipeBuilder;
-import gregtech.common.misc.WirelessNetworkManager;
 import tectech.thing.metaTileEntity.multi.godforge.MTEBaseModule;
 
 /** Optional GTNL types are resolved only inside the shared fixture when that mod is installed. */
@@ -133,7 +133,7 @@ public final class GtnlGodforgeEnergySmoke {
                 baseline.setPowerPanelMaxParallel(1);
                 MTEInfinitePatternInputAssembly nativeInput = attach(baseline, owner, null);
                 addItem(nativeInput, BigInteger.ONE);
-                WirelessNetworkManager.setUserEU(owner, BALANCE);
+                WirelessTestAccounts.setBalance(owner, BALANCE);
                 process(baseline, nativeInput);
                 BigInteger cost = baseline.getPowerTally();
                 int nativeDuration = baseline.mMaxProgresstime;
@@ -146,7 +146,7 @@ public final class GtnlGodforgeEnergySmoke {
                 state.setTargetDuration(7);
                 addItem(input, HUGE);
                 BigInteger balance = cost.multiply(HUGE);
-                WirelessNetworkManager.setUserEU(owner, balance);
+                WirelessTestAccounts.setBalance(owner, balance);
                 process(module, input);
                 check(
                     state.isRunning() && state.getParallelsBig()
@@ -158,7 +158,7 @@ public final class GtnlGodforgeEnergySmoke {
                         .equals(balance),
                     "GTNL lost native speed/energy discount");
                 check(
-                    WirelessNetworkManager.getUserEU(owner)
+                    WirelessTestAccounts.getBalance(owner)
                         .equals(balance),
                     "GTNL precharged energy");
                 check(
@@ -186,9 +186,9 @@ public final class GtnlGodforgeEnergySmoke {
                                 .equals(HUGE)
                             && state.getDuration() == 7,
                         "GTNL running reload lost exact state");
-                    WirelessNetworkManager.setUserEU(owner, BigInteger.ZERO);
+                    WirelessTestAccounts.setBalance(owner, BigInteger.ZERO);
                     check(!module.onRunningTick(null), "GTNL unfunded running tick advanced");
-                    WirelessNetworkManager.setUserEU(owner, balance);
+                    WirelessTestAccounts.setBalance(owner, balance);
                 }
                 finish(module, owner);
                 check(
@@ -203,7 +203,7 @@ public final class GtnlGodforgeEnergySmoke {
                     "GTNL fluid output truncated");
                 // A one-recipe balance must pass the exact cost check even if the configured maximum is enormous.
                 addItem(input, BigInteger.valueOf(2));
-                WirelessNetworkManager.setUserEU(owner, cost);
+                WirelessTestAccounts.setBalance(owner, cost);
                 process(module, input);
                 check(
                     state.getParallelsBig()
@@ -229,7 +229,7 @@ public final class GtnlGodforgeEnergySmoke {
         module.setPowerPanelMaxParallel(parallel);
         MTEInfinitePatternInputAssembly input = attach(module, owner, null);
         addItem(input, BigInteger.valueOf(parallel));
-        WirelessNetworkManager.setUserEU(owner, BALANCE);
+        WirelessTestAccounts.setBalance(owner, BALANCE);
         process(module, input);
         check(module.getRecipeTally() == parallel, "native GTNL parallel cap changed");
         verifyNativeCompletion(

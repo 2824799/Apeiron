@@ -25,6 +25,7 @@ import com.silvia.apeiron.common.machine.me.stocking.MTEInfiniteStorageInputAsse
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.common.machine.tectech.MTEEyeOfHarmonyEnhancementModule;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import gregtech.api.enums.Materials;
 import gregtech.api.metatileentity.BaseMetaTileEntity;
@@ -33,7 +34,6 @@ import gregtech.api.recipe.check.CheckRecipeResult;
 import gregtech.api.structure.error.StructureError;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gtneioreplugin.plugin.block.BlockDimensionDisplay;
 import tectech.recipe.EyeOfHarmonyRecipe;
@@ -109,7 +109,7 @@ public final class EyeOfHarmonyEnhancementSmoke {
         prepare(eye, recipe);
         set(eye, "astralArrayAmount", 100_000_000L);
         UUID owner = (UUID) get(eye, "userUUID");
-        BigInteger before = WirelessNetworkManager.getUserEU(owner);
+        BigInteger before = WirelessTestAccounts.getBalance(owner);
         CheckRecipeResult result = eye.processRecipe(recipe);
         check(result.wasSuccessful(), "enhanced recipe failed: " + result.getID());
         long parallels = (Long) get(eye, "parallelAmount");
@@ -122,7 +122,7 @@ public final class EyeOfHarmonyEnhancementSmoke {
             "success parallels were clipped to int");
         check(eye.mMaxProgresstime == 3, "configured time was ignored");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(before.add((BigInteger) get(eye, "usedEU"))),
             "native EU settlement changed");
     }
@@ -130,7 +130,7 @@ public final class EyeOfHarmonyEnhancementSmoke {
     @SuppressWarnings("unchecked")
     private static void prepare(Fixture eye, EyeOfHarmonyRecipe recipe) throws ReflectiveOperationException {
         UUID owner = UUID.randomUUID();
-        WirelessNetworkManager.setUserEU(owner, BigInteger.TEN.pow(60));
+        WirelessTestAccounts.setBalance(owner, BigInteger.TEN.pow(60));
         set(eye, "userUUID", owner);
         set(eye, "currentRecipe", recipe);
         set(eye, "animationsEnabled", false);

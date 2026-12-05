@@ -23,6 +23,7 @@ import com.silvia.apeiron.common.machine.me.output.verification.InfiniteMEOutput
 import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.util.item.AEItemStack;
 import gregtech.api.enums.Materials;
@@ -37,7 +38,6 @@ import gregtech.api.util.GTRecipeBuilder;
 import gregtech.api.util.GTUtility;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 
 /** Real TST controller and its custom parallel callback around the shared exact recipe transaction. */
@@ -145,7 +145,7 @@ public final class TstStoneBreakerEnergySmoke {
         state(machine).setParallelSettingBig(parallel);
         state(machine).setVoltageSetting(6);
         state(machine).setTargetDuration(7);
-        WirelessNetworkManager.setUserEU(owner, budget);
+        WirelessTestAccounts.setBalance(owner, budget);
         return owner;
     }
 
@@ -235,7 +235,7 @@ public final class TstStoneBreakerEnergySmoke {
         check(
             state(machine).getTotalEUBig()
                 .equals(cost)
-                && WirelessNetworkManager.getUserEU(owner)
+                && WirelessTestAccounts.getBalance(owner)
                     .equals(cost),
             "recipe energy changed or was prepaid");
         check(
@@ -250,7 +250,7 @@ public final class TstStoneBreakerEnergySmoke {
             "capacity/start simulation consumed fluids");
         for (int i = 0; i < machine.mMaxProgresstime; i++) check(machine.onRunningTick(null), "wireless debit failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .signum() == 0,
             "total energy not conserved");
         if (boosted) check(
@@ -285,15 +285,15 @@ public final class TstStoneBreakerEnergySmoke {
                 && produced(machine).equals(BigInteger.valueOf(36)),
             "budget, inputs or sub-bucket boost ignored");
         BigInteger next = state(machine).nextDebit(10000);
-        WirelessNetworkManager.setUserEU(owner, BigInteger.ZERO);
+        WirelessTestAccounts.setBalance(owner, BigInteger.ZERO);
         check(
             !machine.onRunningTick(null) && state(machine).nextDebit(10000)
                 .equals(next),
             "pause advanced paid progress");
-        WirelessNetworkManager.setUserEU(owner, BigInteger.valueOf(360));
+        WirelessTestAccounts.setBalance(owner, BigInteger.valueOf(360));
         for (int i = 0; i < 7; i++) check(machine.onRunningTick(null), "resume failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .signum() == 0,
             "budget debit changed");
     }
@@ -313,7 +313,7 @@ public final class TstStoneBreakerEnergySmoke {
             "ordinary voltage/overclock ignored");
         for (int i = 0; i < 10; i++) check(machine.onRunningTick(null), "ordinary overclock debit failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .signum() == 0,
             "ordinary overclock total energy changed");
     }
@@ -351,7 +351,7 @@ public final class TstStoneBreakerEnergySmoke {
                 .get(0)
                 .getItemAmountBig()
                 .equals(BigInteger.valueOf(2))
-                && WirelessNetworkManager.getUserEU(owner)
+                && WirelessTestAccounts.getBalance(owner)
                     .equals(BigInteger.valueOf(120))
                 && fluids[0].mFluid.amount == 1000
                 && fluids[1].mFluid.amount == 1000,
@@ -390,7 +390,7 @@ public final class TstStoneBreakerEnergySmoke {
             fluids[0].mFluid.amount == 1000 && fluids[1].mFluid.amount == 1000,
             "reload disabled boost or lost periodic fluid debit");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .signum() == 0,
             "reloaded energy not conserved");
         restored.complete();

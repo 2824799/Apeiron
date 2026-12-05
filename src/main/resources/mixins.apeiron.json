@@ -91,6 +91,8 @@
     "aeinfinitycell.storage.CellCountBigMixin",
     "aeinfinitycell.storage.InfinityCellRecordBigMixin",
     "aeinfinitycell.ae.InfinityInventoryBigMixin",
+    "aeinfinitycell.ae.InfinityInventoryOperationsMixin",
+    "aeinfinitycell.ae.InfinityInventoryOwnerMixin",
     "aeinfinitycell.stack.EssentiaStackBigMixin",
     "aeinfinitycell.stack.EssentiaListBigMixin",
     "ae.stack.FluidListBigMixin",

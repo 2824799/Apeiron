@@ -33,6 +33,7 @@ import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
 import com.silvia.apeiron.mixin.gregtech.output.MultiBlockProcessingAccessor;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.api.storage.data.IAEFluidStack;
 import appeng.api.storage.data.IAEItemStack;
@@ -45,7 +46,6 @@ import gregtech.api.metatileentity.implementations.MTEHatchOutput;
 import gregtech.api.metatileentity.implementations.MTEMultiBlockBase;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 
 /** Real transformed fixed-cycle generators: exact quantities, native rolls, energy and startup dispatch. */
@@ -240,7 +240,7 @@ public final class TstGeneratedEnergySmoke {
             machine,
             MiscHelper.distilledWater,
             HUGE.multiply(BigInteger.valueOf(Config.BasicDistilledWaterCost_NetherInterface)));
-        WirelessNetworkManager.setUserEU(owner, cost(HUGE));
+        WirelessTestAccounts.setBalance(owner, cost(HUGE));
         check(start(machine, input), "ultimate nether recipe rejected");
         check(
             state(machine).getParallelsBig()
@@ -257,14 +257,14 @@ public final class TstGeneratedEnergySmoke {
                 .equals(cost(HUGE)),
             "fixed teleporter upkeep lost or multiplied");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(cost(HUGE)),
             "startup energy charged twice");
         check(machine.mOutputItems == null && machine.mOutputFluids == null, "int output arrays generated");
         check(machine.onRunningTick(null), "first nether wireless tick failed");
-        BigInteger remaining = WirelessNetworkManager.getUserEU(owner);
+        BigInteger remaining = WirelessTestAccounts.getBalance(owner);
         BigInteger next = state(machine).nextDebit(10000);
-        WirelessNetworkManager.setUserEU(owner, BigInteger.ZERO);
+        WirelessTestAccounts.setBalance(owner, BigInteger.ZERO);
         check(!machine.onRunningTick(null) && next.equals(state(machine).nextDebit(10000)), "pause lost progress");
         NBTTagCompound saved = new NBTTagCompound();
         machine.saveNBTData(saved);
@@ -276,10 +276,10 @@ public final class TstGeneratedEnergySmoke {
                 && state(restored).getParallelsBig()
                     .equals(HUGE),
             "large generator state failed to reload");
-        WirelessNetworkManager.setUserEU(owner, remaining);
+        WirelessTestAccounts.setBalance(owner, remaining);
         for (int i = 1; i < 7; i++) check(machine.onRunningTick(null), "resumed debit failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .signum() == 0,
             "nether cycle energy not conserved");
         BigInteger itemTotal = total(state(machine).getOutputDisplay(), false);
@@ -313,7 +313,7 @@ public final class TstGeneratedEnergySmoke {
                 machine,
                 MiscHelper.distilledWater,
                 BigInteger.valueOf(Config.BasicDistilledWaterCost_NetherInterface * 10L));
-            WirelessNetworkManager.setUserEU(owner, cost(BigInteger.valueOf(3)));
+            WirelessTestAccounts.setBalance(owner, cost(BigInteger.valueOf(3)));
             check(start(machine, input), "limited generator failed");
             check(
                 state(machine).getParallelsBig()
@@ -337,7 +337,7 @@ public final class TstGeneratedEnergySmoke {
             voltage,
             MiscHelper.distilledWater,
             BigInteger.valueOf(Config.BasicDistilledWaterCost_NetherInterface * 10L));
-        WirelessNetworkManager.setUserEU(owner, cost(BigInteger.valueOf(10)));
+        WirelessTestAccounts.setBalance(owner, cost(BigInteger.valueOf(10)));
         check(
             start(voltage, input) && state(voltage).getParallelsBig()
                 .equals(BigInteger.valueOf(2)),
@@ -349,7 +349,7 @@ public final class TstGeneratedEnergySmoke {
             empty,
             MiscHelper.distilledWater,
             BigInteger.valueOf(Config.BasicDistilledWaterCost_NetherInterface));
-        WirelessNetworkManager.setUserEU(emptyOwner, cost(BigInteger.ONE).subtract(BigInteger.ONE));
+        WirelessTestAccounts.setBalance(emptyOwner, cost(BigInteger.ONE).subtract(BigInteger.ONE));
         check(
             !start(empty, emptyInput) && emptyInput.getBuffers()
                 .get(0)
@@ -374,7 +374,7 @@ public final class TstGeneratedEnergySmoke {
                 machine,
                 MiscHelper.distilledWater,
                 BigInteger.valueOf(Config.BasicDistilledWaterCost_NetherInterface * 10L));
-            WirelessNetworkManager.setUserEU(owner, cost(BigInteger.TEN));
+            WirelessTestAccounts.setBalance(owner, cost(BigInteger.TEN));
             check(
                 start(machine, input) && machine.mMaxProgresstime == duration
                     && state(machine).getParallelsBig()
@@ -383,7 +383,7 @@ public final class TstGeneratedEnergySmoke {
             for (int tick = 0; tick < duration; tick++)
                 check(machine.onRunningTick(null), "configured generator debit failed");
             check(
-                WirelessNetworkManager.getUserEU(owner)
+                WirelessTestAccounts.getBalance(owner)
                     .equals(cost(BigInteger.TEN).subtract(cost(BigInteger.valueOf(5)))),
                 "completion time changed base energy");
         }
@@ -394,7 +394,7 @@ public final class TstGeneratedEnergySmoke {
             Nether machine = new Nether();
             UUID owner = energy(machine, true);
             output(machine);
-            WirelessNetworkManager.setUserEU(owner, cost(HUGE));
+            WirelessTestAccounts.setBalance(owner, cost(HUGE));
             FluidStack water = MiscHelper.distilledWater.copy();
             water.amount = Config.BasicDistilledWaterCost_NetherInterface;
             com.silvia.apeiron.common.machine.me.stocking.verification.StockingInputsSmoke
@@ -414,7 +414,7 @@ public final class TstGeneratedEnergySmoke {
             machine,
             MiscHelper.distilledWater,
             BigInteger.valueOf(Config.BasicDistilledWaterCost_NetherInterface * 10L));
-        WirelessNetworkManager.setUserEU(owner, cost(BigInteger.TEN));
+        WirelessTestAccounts.setBalance(owner, cost(BigInteger.TEN));
         // One single-fluid tank cannot accept both waste and molten hellish metal.
         check(
             !start(machine, input) && !state(machine).isRunning()
@@ -437,7 +437,7 @@ public final class TstGeneratedEnergySmoke {
             missingItems,
             MiscHelper.distilledWater,
             BigInteger.valueOf(Config.BasicDistilledWaterCost_NetherInterface));
-        WirelessNetworkManager.setUserEU(itemOwner, cost(BigInteger.ONE));
+        WirelessTestAccounts.setBalance(itemOwner, cost(BigInteger.ONE));
         check(
             !start(missingItems, itemInput) && missingItems.getCheckRecipeResult()
                 .equals(gregtech.api.recipe.check.CheckRecipeResultRegistry.ITEM_OUTPUT_FULL),
@@ -459,7 +459,7 @@ public final class TstGeneratedEnergySmoke {
         MTEInfinitePatternInputAssembly input = input(machine, fluid, HUGE.multiply(BigInteger.valueOf(fluid.amount)));
         BigInteger total = HUGE.multiply(BigInteger.valueOf(TierEU.RECIPE_UMV))
             .multiply(BigInteger.valueOf(1200));
-        WirelessNetworkManager.setUserEU(owner, total);
+        WirelessTestAccounts.setBalance(owner, total);
         check(start(machine, input), "ultimate purifier recipe rejected");
         check(
             state(machine).getParallelsBig()
@@ -477,7 +477,7 @@ public final class TstGeneratedEnergySmoke {
         check(total(state(machine).getOutputDisplay(), true).equals(expected), "purifier random yields truncated");
         for (int i = 0; i < 7; i++) check(machine.onRunningTick(null), "purifier wireless tick failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .signum() == 0,
             "purifier total energy not conserved");
         machine.complete();

@@ -34,6 +34,7 @@ import com.silvia.apeiron.common.machine.output.BigMachineOutputQueue;
 import com.silvia.apeiron.math.BigNumberFormatter;
 import com.silvia.apeiron.math.StarcoreYield;
 import com.silvia.apeiron.mixin.gregtech.output.MultiBlockProcessingAccessor;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import bwcrossmod.galacticgreg.VoidMinerUtility;
 import gregtech.api.metatileentity.BaseMetaTileEntity;
@@ -42,7 +43,6 @@ import gregtech.api.recipe.check.CheckRecipeResult;
 import gregtech.api.recipe.check.CheckRecipeResultRegistry;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 
 /** Real custom generators, native accounts and transformed completion paths, with no Apeiron energy hatch. */
@@ -187,7 +187,7 @@ public final class TstNativeOutputSmoke {
         UUID owner = UUID.randomUUID();
         set(machine, "ownerUUID", owner);
         BigInteger before = BigInteger.TEN.pow(40);
-        WirelessNetworkManager.setUserEU(owner, before);
+        WirelessTestAccounts.setBalance(owner, before);
         machine.mInventory[1] = MiscHelper.ASTRAL_ARRAY_FABRICATOR.copy();
         machine.mInventory[1].stackSize = 64;
         check(((MultiBlockProcessingAccessor) (Object) machine).apeiron$checkRecipe(), "native miner failed");
@@ -197,7 +197,7 @@ public final class TstNativeOutputSmoke {
         BigInteger debit = wireless ? BigInteger.valueOf(ValueEnum.Eut_StarcoreMiner)
             .multiply(BigInteger.valueOf(ValueEnum.DurationPerMining_StarcoreMiner)) : BigInteger.ZERO;
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(before.subtract(debit)),
             "miner native debit changed");
         NBTTagCompound saved = new NBTTagCompound();
@@ -223,7 +223,7 @@ public final class TstNativeOutputSmoke {
                 .signum() == 0,
             "miner left int chunks queued");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(before.subtract(debit)),
             "miner completion charged again");
     }
@@ -243,7 +243,7 @@ public final class TstNativeOutputSmoke {
         recipe.cache.put(TST_ItemID.create(new ItemStack(Items.emerald)), each.longValueExact());
         ItemStacksGiver previous = OP_Logic.OP_GIVER_MAP.put(type, recipe);
         BigInteger before = BigInteger.TEN.pow(40);
-        WirelessNetworkManager.setUserEU(owner, before);
+        WirelessTestAccounts.setBalance(owner, before);
         try {
             check(((MultiBlockProcessingAccessor) (Object) machine).apeiron$checkRecipe(), "native factory failed");
             BigInteger expected = each.multiply(BigInteger.valueOf(11));
@@ -253,7 +253,7 @@ public final class TstNativeOutputSmoke {
             BigInteger debit = wireless ? BigInteger.valueOf(OP_Values.OreProcessWirelessEUConsumption)
                 .multiply(BigInteger.valueOf(11)) : BigInteger.ZERO;
             check(
-                WirelessNetworkManager.getUserEU(owner)
+                WirelessTestAccounts.getBalance(owner)
                     .equals(before.subtract(debit)),
                 "factory native debit changed");
             machine.complete();
@@ -263,7 +263,7 @@ public final class TstNativeOutputSmoke {
                     .equals(expected),
                 "factory output clipped or duplicated");
             check(
-                WirelessNetworkManager.getUserEU(owner)
+                WirelessTestAccounts.getBalance(owner)
                     .equals(before.subtract(debit)),
                 "factory completion charged again");
         } finally {

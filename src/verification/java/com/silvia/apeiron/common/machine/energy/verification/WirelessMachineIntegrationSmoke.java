@@ -29,6 +29,7 @@ import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
 import com.silvia.apeiron.mixin.gregtech.output.MultiBlockProcessingAccessor;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.util.item.AEItemStack;
 import gregtech.api.enums.Materials;
@@ -42,7 +43,6 @@ import gregtech.api.recipe.check.CheckRecipeResultRegistry;
 import gregtech.api.util.GTRecipe;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gregtech.common.tileentities.machines.multi.MTEElectricBlastFurnace;
 import tectech.thing.metaTileEntity.multi.godforge.MTESmeltingModule;
@@ -148,7 +148,7 @@ public final class WirelessMachineIntegrationSmoke {
                 module,
                 owner,
                 ApeironMachines.ULTIMATE_ENERGY_HATCH_OFFSET);
-            WirelessNetworkManager.setUserEU(owner, HUGE.multiply(BigInteger.valueOf(160)));
+            WirelessTestAccounts.setBalance(owner, HUGE.multiply(BigInteger.valueOf(160)));
             process(module, moduleInput);
             com.silvia.apeiron.common.machine.parallel.WirelessRecipeState state = ((BigWirelessController) (Object) module)
                 .getWirelessRecipeState();
@@ -158,7 +158,7 @@ public final class WirelessMachineIntegrationSmoke {
                 "godforge retained its native parallel cap");
             check(module.mMaxProgresstime == 128, "godforge ignored ultimate completion time");
             check(
-                WirelessNetworkManager.getUserEU(owner)
+                WirelessTestAccounts.getBalance(owner)
                     .equals(HUGE.multiply(BigInteger.valueOf(160))),
                 "godforge double-charged startup power");
             check(module.onRunningTick(null), "godforge did not use wireless running debit");
@@ -243,7 +243,7 @@ public final class WirelessMachineIntegrationSmoke {
                 ItemSourceFixture machine = new ItemSourceFixture();
                 machine.recipes = recipeMap;
                 MTEInfinitePatternInputAssembly input = attach(machine, owner, 3);
-                WirelessNetworkManager.setUserEU(owner, HUGE.multiply(BigInteger.valueOf(11)));
+                WirelessTestAccounts.setBalance(owner, HUGE.multiply(BigInteger.valueOf(11)));
                 check(
                     ((MultiBlockProcessingAccessor) (Object) machine).apeiron$checkRecipe(),
                     "second controller failed shared dispatch");
@@ -284,7 +284,7 @@ public final class WirelessMachineIntegrationSmoke {
                 for (int tick = 0; tick < state.getDuration(); tick++)
                     check(machine.onRunningTick(null), "source debit failed");
                 check(
-                    WirelessNetworkManager.getUserEU(owner)
+                    WirelessTestAccounts.getBalance(owner)
                         .signum() == 0,
                     "source tick remainder was lost");
                 machine.outputAfterRecipe();
@@ -334,7 +334,7 @@ public final class WirelessMachineIntegrationSmoke {
                             .getMetaTileEntity());
                 }
                 BigInteger balance = HUGE.multiply(BigInteger.valueOf(11));
-                WirelessNetworkManager.setUserEU(owner, balance);
+                WirelessTestAccounts.setBalance(owner, balance);
                 check(
                     !((MultiBlockProcessingAccessor) (Object) machine).apeiron$checkRecipe(),
                     "item-source capacity accepted missing channel");
@@ -349,7 +349,7 @@ public final class WirelessMachineIntegrationSmoke {
                         .get(0)
                         .getItemAmountBig()
                         .equals(HUGE)
-                        && WirelessNetworkManager.getUserEU(owner)
+                        && WirelessTestAccounts.getBalance(owner)
                             .equals(balance),
                     "item-source capacity failure consumed input or energy");
             }
@@ -359,7 +359,7 @@ public final class WirelessMachineIntegrationSmoke {
             ItemSourceFixture machine = new ItemSourceFixture();
             machine.recipes = recipeMap;
             MTEInfinitePatternInputAssembly input = attach(machine, owner, 3);
-            WirelessNetworkManager.setUserEU(owner, HUGE.multiply(BigInteger.valueOf(11)));
+            WirelessTestAccounts.setBalance(owner, HUGE.multiply(BigInteger.valueOf(11)));
             machine.sourceAllowed = false;
             check(
                 !((MultiBlockProcessingAccessor) (Object) machine).apeiron$checkRecipe(),
@@ -385,7 +385,7 @@ public final class WirelessMachineIntegrationSmoke {
                     .get(0)
                     .getItemAmountBig()
                     .equals(HUGE)
-                    && WirelessNetworkManager.getUserEU(owner)
+                    && WirelessTestAccounts.getBalance(owner)
                         .equals(HUGE.multiply(BigInteger.valueOf(11))),
                 "native fallback changed exact source input or energy");
         }
@@ -410,7 +410,7 @@ public final class WirelessMachineIntegrationSmoke {
                 };
                 machine.setBaseMetaTileEntity(new BaseMetaTileEntity());
                 MTEInfinitePatternInputAssembly input = attach(machine, owner, 3);
-                WirelessNetworkManager.setUserEU(owner, HUGE.multiply(BigInteger.valueOf(3840)));
+                WirelessTestAccounts.setBalance(owner, HUGE.multiply(BigInteger.valueOf(3840)));
                 ItemStack returned = new ItemStack(Items.apple);
                 com.Nxer.TwistSpaceTechnology.util.rewrites.TST_ItemID returnedType = com.Nxer.TwistSpaceTechnology.util.rewrites.TST_ItemID
                     .create(returned);
@@ -434,16 +434,16 @@ public final class WirelessMachineIntegrationSmoke {
                     state.getTotalEUBig()
                         .equals(HUGE.multiply(BigInteger.valueOf(3840))),
                     "ore-factory energy mismatch");
-                BigInteger before = WirelessNetworkManager.getUserEU(owner);
+                BigInteger before = WirelessTestAccounts.getBalance(owner);
                 BigInteger debit = state.nextDebit(machine.mEfficiency);
                 check(machine.onRunningTick(null), "ore factory wireless tick failed");
                 check(
-                    WirelessNetworkManager.getUserEU(owner)
+                    WirelessTestAccounts.getBalance(owner)
                         .equals(before.subtract(debit))
                         && state.save()
                             .getInteger("paidTicks") == 1,
                     "ore factory wireless tick did not debit the exact state");
-                WirelessNetworkManager.setUserEU(owner, BigInteger.ZERO);
+                WirelessTestAccounts.setBalance(owner, BigInteger.ZERO);
                 BigInteger retryDebit = state.nextDebit(machine.mEfficiency);
                 check(
                     !machine.onRunningTick(null) && state.nextDebit(machine.mEfficiency)
@@ -451,11 +451,11 @@ public final class WirelessMachineIntegrationSmoke {
                         && state.save()
                             .getInteger("paidTicks") == 1,
                     "ore factory pause advanced or charged the debit schedule");
-                WirelessNetworkManager.setUserEU(owner, before.subtract(debit));
+                WirelessTestAccounts.setBalance(owner, before.subtract(debit));
                 for (int tick = 1; tick < state.getDuration(); tick++)
                     check(machine.onRunningTick(null), "ore factory resume debit failed");
                 check(
-                    WirelessNetworkManager.getUserEU(owner)
+                    WirelessTestAccounts.getBalance(owner)
                         .signum() == 0,
                     "ore factory whole-recipe debit was repeated or omitted");
                 com.silvia.apeiron.common.machine.energy.WirelessControllerEnergy.complete(machine);
@@ -494,7 +494,7 @@ public final class WirelessMachineIntegrationSmoke {
             0,
             Arrays.asList(
                 BigAEStackValues.copyWithSize(AEItemStack.create(new ItemStack(Items.diamond)), BigInteger.ONE)));
-        WirelessNetworkManager.setUserEU(owner, BigInteger.valueOf(3840));
+        WirelessTestAccounts.setBalance(owner, BigInteger.valueOf(3840));
         check(
             !((MultiBlockProcessingAccessor) (Object) machine).apeiron$checkRecipe(),
             "missing output receiver accepted");
@@ -530,7 +530,7 @@ public final class WirelessMachineIntegrationSmoke {
             Arrays.asList(
                 BigAEStackValues
                     .copyWithSize(AEItemStack.create(new ItemStack(Items.diamond)), BigInteger.valueOf(2))));
-        WirelessNetworkManager.setUserEU(owner, BigInteger.valueOf(7680));
+        WirelessTestAccounts.setBalance(owner, BigInteger.valueOf(7680));
         check(
             ((MultiBlockProcessingAccessor) (Object) machine).apeiron$checkRecipe(),
             "live source replacement was not matched");
@@ -548,7 +548,7 @@ public final class WirelessMachineIntegrationSmoke {
             0,
             Arrays.asList(
                 BigAEStackValues.copyWithSize(AEItemStack.create(new ItemStack(Items.diamond)), BigInteger.ONE)));
-        WirelessNetworkManager.setUserEU(owner, BigInteger.ZERO);
+        WirelessTestAccounts.setBalance(owner, BigInteger.ZERO);
         check(
             ((MultiBlockProcessingAccessor) (Object) machine).apeiron$checkRecipe(),
             "removed recipe did not use the unmatched-item rule");

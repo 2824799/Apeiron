@@ -1,5 +1,6 @@
 package com.silvia.apeiron.common.machine.me.output.verification;
 
+import java.lang.reflect.Method;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,6 +25,7 @@ import com.silvia.apeiron.math.BigNumberFormatter;
 import com.silvia.apeiron.math.BigValueCodec;
 
 import gregtech.api.enums.HatchElement;
+import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
 import gregtech.api.metatileentity.BaseMetaTileEntity;
 import gregtech.api.metatileentity.implementations.MTEMultiBlockBase;
 import gregtech.common.tileentities.machines.multi.MTEElectricBlastFurnace;
@@ -182,14 +184,14 @@ public final class InfiniteMEOutputAssemblySmoke {
             "apeiron.verify.gtpp_output_scanners");
         controller.setBaseMetaTileEntity(new BaseMetaTileEntity());
         MTEInfiniteMEOutputAssembly assembly = assembly();
+        Method metaAdder = findGtppMetaAdder(controller);
         for (int adder = 0; adder < 3; adder++) {
+            if (adder == 1 && metaAdder == null) continue;
             controller.mOutputBusses.clear();
             controller.mOutputHatches.clear();
             for (int repeat = 0; repeat < 3; repeat++) {
                 boolean added = adder == 0 ? controller.addToMachineList(assembly.getBaseMetaTileEntity(), 0)
-                    : adder == 1
-                        ? controller
-                            .addToMachineList((gregtech.api.interfaces.metatileentity.IMetaTileEntity) assembly, 0)
+                    : adder == 1 ? invokeGtppMetaAdder(metaAdder, controller, assembly)
                         : controller.addOutputToMachineList(assembly.getBaseMetaTileEntity(), 0);
                 check(added, "GT++ scanner rejected mixed output");
             }
@@ -200,6 +202,23 @@ public final class InfiniteMEOutputAssemblySmoke {
             outputs.addItem(new ItemStack(Items.diamond), HUGE);
             outputs.addFluid(new FluidStack(FluidRegistry.WATER, 1), HUGE);
             check(BigRecipeOutputCapacity.fits(controller, outputs.snapshotOutputs()), "GT++ mixed capacity rejected");
+        }
+    }
+
+    private static Method findGtppMetaAdder(MTEMultiBlockBase controller) {
+        try {
+            return controller.getClass()
+                .getMethod("addToMachineList", IMetaTileEntity.class, int.class);
+        } catch (NoSuchMethodException removedOverload) {
+            return null;
+        }
+    }
+
+    private static boolean invokeGtppMetaAdder(Method adder, MTEMultiBlockBase controller, IMetaTileEntity assembly) {
+        try {
+            return (Boolean) adder.invoke(controller, assembly, 0);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("GT++ meta tile registration failed", failure);
         }
     }
 

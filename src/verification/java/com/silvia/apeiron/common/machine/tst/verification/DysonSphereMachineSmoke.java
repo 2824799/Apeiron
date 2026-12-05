@@ -28,6 +28,7 @@ import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
 import com.silvia.apeiron.mixin.gregtech.output.MultiBlockProcessingAccessor;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.api.storage.data.IAEStack;
 import appeng.util.item.AEItemStack;
@@ -36,7 +37,6 @@ import gregtech.api.metatileentity.implementations.MTEMultiBlockBase;
 import gregtech.api.recipe.check.CheckRecipeResultRegistry;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 
 /** Current native DSP controllers: exact launch transactions and photon conversion/completion. */
@@ -145,7 +145,7 @@ public final class DysonSphereMachineSmoke {
         state(machine).setParallelSettingBig(limit);
         state(machine).setTargetDuration(3);
         state(machine).setVoltageSetting(voltage);
-        WirelessNetworkManager.setUserEU(owner, balance);
+        WirelessTestAccounts.setBalance(owner, balance);
         return owner;
     }
 
@@ -204,7 +204,7 @@ public final class DysonSphereMachineSmoke {
                 .equals(total),
             "native motor/overload energy mismatch");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(budget),
             "upfront debit");
         BigInteger returned = state(machine).getOutputDisplay()
@@ -220,7 +220,7 @@ public final class DysonSphereMachineSmoke {
         for (int tick = 0; tick < machine.mMaxProgresstime; tick++)
             check(machine.onRunningTick(null), "wireless tick failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(budget.subtract(total)),
             "total energy mismatch");
         machine.complete();
@@ -347,12 +347,12 @@ public final class DysonSphereMachineSmoke {
             "reload energy remainder");
         Receiver electric = new Receiver(0, owner, 123, 456);
         BigInteger energy = electric.stored();
-        WirelessNetworkManager.setUserEU(owner, BigInteger.ZERO);
+        WirelessTestAccounts.setBalance(owner, BigInteger.ZERO);
         output(electric);
         check(
             electric.checkProcessing()
                 .equals(CheckRecipeResultRegistry.GENERATING)
-                && WirelessNetworkManager.getUserEU(owner)
+                && WirelessTestAccounts.getBalance(owner)
                     .equals(energy)
                 && ((BigTstOutputController) (Object) electric).getRecipeItemOutputBig()
                     .signum() == 0,

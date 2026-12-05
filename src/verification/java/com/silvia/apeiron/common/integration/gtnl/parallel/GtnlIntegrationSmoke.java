@@ -26,6 +26,7 @@ import com.silvia.apeiron.common.machine.me.output.MTEInfiniteMEOutputAssembly;
 import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.util.item.AEItemStack;
 import gregtech.api.metatileentity.BaseMetaTileEntity;
@@ -37,7 +38,6 @@ import gregtech.api.recipe.check.CheckRecipeResult;
 import gregtech.api.util.GTRecipe;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 
 /** Real transformed GTNL loops and public inventories; tests use detached machine tiles and isolated EU accounts. */
@@ -293,7 +293,7 @@ public final class GtnlIntegrationSmoke {
     private static void verifyCrusher(BigInteger parallels, int ticks) {
         UUID owner = UUID.randomUUID();
         BigInteger initial = BigInteger.TEN.pow(60);
-        WirelessNetworkManager.addEUToGlobalEnergyMap(owner, initial);
+        WirelessTestAccounts.addBalance(owner, initial);
         Crusher machine = new Crusher(owner);
         energy(machine, owner, true);
         MTEInfiniteMEOutputAssembly output = output(machine, owner);
@@ -323,7 +323,7 @@ public final class GtnlIntegrationSmoke {
                 .equals(total) && machine.costingEU.equals(total),
             "ultimate batch energy truncated");
         check(
-            machine.mMaxProgresstime == ticks && WirelessNetworkManager.getUserEU(owner)
+            machine.mMaxProgresstime == ticks && WirelessTestAccounts.getBalance(owner)
                 .equals(initial),
             "duration not locked or startup double debit");
         WirelessRecipeState restored = new WirelessRecipeState();
@@ -337,7 +337,7 @@ public final class GtnlIntegrationSmoke {
         for (int tick = 0; tick < ticks; tick++)
             check(WirelessControllerEnergy.debitTick(machine), "ultimate tick debit failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(initial.subtract(total)),
             "ultimate total debit mismatch");
         WirelessControllerEnergy.complete(machine);
@@ -352,7 +352,7 @@ public final class GtnlIntegrationSmoke {
     private static void verifyNativeCrusher() {
         UUID owner = UUID.randomUUID();
         BigInteger initial = BigInteger.TEN.pow(60);
-        WirelessNetworkManager.addEUToGlobalEnergyMap(owner, initial);
+        WirelessTestAccounts.addBalance(owner, initial);
         Crusher machine = new Crusher(owner);
         machine.limit = 1 << 24;
         MTEInfiniteMEOutputAssembly output = output(machine, owner);
@@ -367,7 +367,7 @@ public final class GtnlIntegrationSmoke {
         CheckRecipeResult result = machine.checkProcessing();
         check(result.wasSuccessful(), "native wireless crusher failed: " + result.getID());
         check(
-            machine.costingEU.equals(initial.subtract(WirelessNetworkManager.getUserEU(owner))),
+            machine.costingEU.equals(initial.subtract(WirelessTestAccounts.getBalance(owner))),
             "native exact cost did not match account debit");
         check(state(machine).usesNativeEnergy(), "native wireless batch attempted tick debit");
         BigInteger expected = state(machine).getParallelsBig()
@@ -377,7 +377,7 @@ public final class GtnlIntegrationSmoke {
             "native fixture did not reach chunk boundary");
         check(
             machine.onRunningTick(null) && initial.subtract(machine.costingEU)
-                .equals(WirelessNetworkManager.getUserEU(owner)),
+                .equals(WirelessTestAccounts.getBalance(owner)),
             "native batch charged twice");
         WirelessControllerEnergy.complete(machine);
         check(
@@ -396,7 +396,7 @@ public final class GtnlIntegrationSmoke {
         try {
             UUID owner = UUID.randomUUID();
             BigInteger initial = BigInteger.TEN.pow(60);
-            WirelessNetworkManager.addEUToGlobalEnergyMap(owner, initial);
+            WirelessTestAccounts.addBalance(owner, initial);
             RealCrusher machine = new RealCrusher(owner);
             com.science.gtnl.common.machine.hatch.ParallelControllerHatch control = new com.science.gtnl.common.machine.hatch.ParallelControllerHatch(
                 "apeiron.verify.gtnl.native_control",
@@ -473,7 +473,7 @@ public final class GtnlIntegrationSmoke {
                     + state(machine).getParallelsBig());
             GtnlOverclocks exact = GtnlOverclocks.calculate(originalOC, expected.min(BigInteger.valueOf(base)));
             check(
-                machine.costingEU.equals(initial.subtract(WirelessNetworkManager.getUserEU(owner)))
+                machine.costingEU.equals(initial.subtract(WirelessTestAccounts.getBalance(owner)))
                     && machine.costingEU.equals(exact.eut.multiply(BigInteger.valueOf(machine.mMaxProgresstime))),
                 "native control cost no longer follows original overclocks or exact account debit");
             WirelessControllerEnergy.complete(machine);
@@ -504,7 +504,7 @@ public final class GtnlIntegrationSmoke {
     private static void verifyGeneric(boolean ultimate) {
         UUID owner = UUID.randomUUID();
         BigInteger initial = BigInteger.TEN.pow(60);
-        WirelessNetworkManager.addEUToGlobalEnergyMap(owner, initial);
+        WirelessTestAccounts.addBalance(owner, initial);
         Furnace machine = new Furnace(owner);
         energy(machine, owner, ultimate);
         MTEInfiniteMEOutputAssembly output = output(machine, owner);
@@ -550,7 +550,7 @@ public final class GtnlIntegrationSmoke {
         BigInteger used = state(machine).getTotalEUBig();
         check(
             initial.subtract(used)
-                .equals(WirelessNetworkManager.getUserEU(owner)),
+                .equals(WirelessTestAccounts.getBalance(owner)),
             "generic exact EU mismatch");
         WirelessControllerEnergy.complete(machine);
         check(
@@ -570,7 +570,7 @@ public final class GtnlIntegrationSmoke {
     private static void verifyMissingOutput() {
         UUID owner = UUID.randomUUID();
         BigInteger initial = BigInteger.TEN.pow(20);
-        WirelessNetworkManager.addEUToGlobalEnergyMap(owner, initial);
+        WirelessTestAccounts.addBalance(owner, initial);
         Furnace machine = new Furnace(owner);
         energy(machine, owner, true);
         MTEHatchInputBus input = new MTEHatchInputBus("apeiron.verify.gtnl.missing_output", 1, new String[0], null);
@@ -581,7 +581,7 @@ public final class GtnlIntegrationSmoke {
         CheckRecipeResult result = machine.checkProcessing();
         check(
             !result.wasSuccessful() && input.getStackInSlot(0).stackSize == 37
-                && WirelessNetworkManager.getUserEU(owner)
+                && WirelessTestAccounts.getBalance(owner)
                     .equals(initial),
             "missing output consumed inputs or energy");
     }
@@ -601,7 +601,7 @@ public final class GtnlIntegrationSmoke {
     private static void verifyLowEnergy() {
         UUID owner = UUID.randomUUID();
         BigInteger initial = BigInteger.valueOf(100);
-        WirelessNetworkManager.addEUToGlobalEnergyMap(owner, initial);
+        WirelessTestAccounts.addBalance(owner, initial);
         Furnace machine = new Furnace(owner);
         energy(machine, owner, true);
         output(machine, owner);
@@ -613,7 +613,7 @@ public final class GtnlIntegrationSmoke {
         check(
             !machine.checkProcessing()
                 .wasSuccessful() && input.getStackInSlot(0).stackSize == 37
-                && WirelessNetworkManager.getUserEU(owner)
+                && WirelessTestAccounts.getBalance(owner)
                     .equals(initial)
                 && !state(machine).isRunning(),
             "unaffordable recipe debited input or energy");
@@ -636,7 +636,7 @@ public final class GtnlIntegrationSmoke {
     private static void verifyDiscountedUltimate() {
         UUID owner = UUID.randomUUID();
         BigInteger initial = HUGE.multiply(BigInteger.valueOf(320));
-        WirelessNetworkManager.setUserEU(owner, initial);
+        WirelessTestAccounts.setBalance(owner, initial);
         Furnace machine = new Furnace(owner);
         energy(machine, owner, true);
         MTEInfiniteMEOutputAssembly receiving = output(machine, owner);
@@ -684,7 +684,7 @@ public final class GtnlIntegrationSmoke {
         for (int tick = 0; tick < 7; tick++)
             check(WirelessControllerEnergy.debitTick(machine), "discounted ultimate debit failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .signum() == 0,
             "discounted ultimate debit differed from plan");
         check(

@@ -30,6 +30,7 @@ import com.silvia.apeiron.common.machine.output.BigMachineOutputQueue;
 import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.api.storage.data.IAEStack;
 import appeng.util.item.AEFluidStack;
@@ -43,7 +44,6 @@ import gregtech.api.util.GTRecipe;
 import gregtech.api.util.GTRecipeBuilder;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import tectech.thing.metaTileEntity.multi.godforge.MTEBaseModule;
 import tectech.thing.metaTileEntity.multi.godforge.MTEExoticModule;
@@ -163,7 +163,7 @@ public final class GodforgeEnergySmoke {
         module.setPowerPanelMaxParallel(parallel);
         MTEInfinitePatternInputAssembly input = attach(module, owner, null);
         addItem(input, BigInteger.valueOf(parallel));
-        WirelessNetworkManager.setUserEU(owner, BALANCE);
+        WirelessTestAccounts.setBalance(owner, BALANCE);
         process(module, input);
         check(module.getRecipeTally() == parallel, "native GT module parallel changed");
         verifyNativeCompletion(module, BigInteger.valueOf(3L * parallel), BigInteger.ZERO, owner);
@@ -186,13 +186,13 @@ public final class GodforgeEnergySmoke {
                     .getCachedAmountBig()
                     .signum() == 0,
             "native products delivered before completion");
-        BigInteger paidBalance = WirelessNetworkManager.getUserEU(owner);
+        BigInteger paidBalance = WirelessTestAccounts.getBalance(owner);
         check(
             state.getTotalEUBig()
                 .equals(module.getPowerTally()) && state.getDuration() == module.mMaxProgresstime,
             "native cost or duration changed");
         check(
-            module.onRunningTick(null) && WirelessNetworkManager.getUserEU(owner)
+            module.onRunningTick(null) && WirelessTestAccounts.getBalance(owner)
                 .equals(paidBalance),
             "prepaid module charged twice");
         BigMachineOutputQueue display = new BigMachineOutputQueue();
@@ -341,7 +341,7 @@ public final class GodforgeEnergySmoke {
         check(
             input.addToBufferBig(0, java.util.Collections.singletonList(AEFluidStack.create(recipe.mFluidInputs[0]))),
             "native exotic inputs");
-        WirelessNetworkManager.setUserEU(owner, BALANCE);
+        WirelessTestAccounts.setBalance(owner, BALANCE);
         process(module, input);
         verifyNativeCompletion(
             module,
@@ -390,7 +390,7 @@ public final class GodforgeEnergySmoke {
         baseline.setPowerPanelMaxParallel(1);
         MTEInfinitePatternInputAssembly nativeInput = attach(baseline, owner, null);
         addItem(nativeInput, BigInteger.ONE);
-        WirelessNetworkManager.setUserEU(owner, BALANCE);
+        WirelessTestAccounts.setBalance(owner, BALANCE);
         process(baseline, nativeInput);
         BigInteger perRecipe = baseline.getPowerTally();
         int nativeDuration = baseline.mMaxProgresstime;
@@ -407,7 +407,7 @@ public final class GodforgeEnergySmoke {
             InfiniteEnergyHatches.processingVoltage(module) == (ultimate ? Long.MAX_VALUE : 128)
                 && module.getProcessingVoltage() == (ultimate ? Long.MAX_VALUE : 128),
             "module used the wrong normal/ultimate voltage policy");
-        WirelessNetworkManager.setUserEU(owner, perRecipe.multiply(HUGE));
+        WirelessTestAccounts.setBalance(owner, perRecipe.multiply(HUGE));
         process(module, input);
         check(
             state.isRunning() && state.getParallelsBig()
@@ -440,7 +440,7 @@ public final class GodforgeEnergySmoke {
             state.setVoltageSetting(Long.MAX_VALUE);
             state.setTargetDuration(1);
         }
-        WirelessNetworkManager.setUserEU(owner, perRecipe);
+        WirelessTestAccounts.setBalance(owner, perRecipe);
         process(module, input);
         check(
             state.getTotalEUBig()
@@ -474,14 +474,14 @@ public final class GodforgeEnergySmoke {
         state(unfunded).setVoltageSetting(128);
         state(unfunded).setTargetDuration(1);
         BigInteger tooLittle = perRecipe.subtract(BigInteger.ONE);
-        WirelessNetworkManager.setUserEU(owner, tooLittle);
+        WirelessTestAccounts.setBalance(owner, tooLittle);
         check(
             !attempt(unfunded, unspent).wasSuccessful() && !state(unfunded).isRunning()
                 && unspent.getBuffers()
                     .get(0)
                     .getItemAmountBig()
                     .equals(BigInteger.ONE)
-                && WirelessNetworkManager.getUserEU(owner)
+                && WirelessTestAccounts.getBalance(owner)
                     .equals(tooLittle)
                 && output(unfunded).getProvider()
                     .getCachedAmountBig()
@@ -494,7 +494,7 @@ public final class GodforgeEnergySmoke {
         addItem(rejected, BigInteger.ONE);
         state(low).setParallelSettingBig(BigInteger.ONE);
         state(low).setVoltageSetting(8);
-        WirelessNetworkManager.setUserEU(owner, BALANCE);
+        WirelessTestAccounts.setBalance(owner, BALANCE);
         CheckRecipeResult result = attempt(low, rejected);
         check(
             !result.wasSuccessful() && !state(low).isRunning()
@@ -540,7 +540,7 @@ public final class GodforgeEnergySmoke {
         List<IAEStack<?>> nativeStocks = new ArrayList<>();
         for (FluidStack fluid : recipe.mFluidInputs) nativeStocks.add(AEFluidStack.create(fluid));
         check(nativeInput.addToBufferBig(0, nativeStocks), "exotic native input setup");
-        WirelessNetworkManager.setUserEU(owner, BALANCE);
+        WirelessTestAccounts.setBalance(owner, BALANCE);
         process(baseline, nativeInput);
         BigInteger perBatch = baseline.getPowerTally();
         check(perBatch.signum() > 0, "exotic native energy fixture is empty");
@@ -557,7 +557,7 @@ public final class GodforgeEnergySmoke {
                 BigInteger.valueOf(fluid.amount)
                     .multiply(HUGE)));
         check(input.addToBufferBig(0, stocks), "exotic input setup");
-        WirelessNetworkManager.setUserEU(owner, perBatch.multiply(HUGE));
+        WirelessTestAccounts.setBalance(owner, perBatch.multiply(HUGE));
         module.mOutputBusses.clear();
         module.mOutputHatches.clear();
         CheckRecipeResult rejected = attempt(module, input);
@@ -566,7 +566,7 @@ public final class GodforgeEnergySmoke {
                 && !input.getBuffers()
                     .get(0)
                     .isEmpty()
-                && WirelessNetworkManager.getUserEU(owner)
+                && WirelessTestAccounts.getBalance(owner)
                     .equals(perBatch.multiply(HUGE)),
             "exotic capacity rejection consumed inputs or energy: ultimate=" + ultimate
                 + " magmatter="
@@ -580,7 +580,7 @@ public final class GodforgeEnergySmoke {
                     .get(0)
                     .isEmpty()
                 + " energy="
-                + WirelessNetworkManager.getUserEU(owner)
+                + WirelessTestAccounts.getBalance(owner)
                 + " expected="
                 + perBatch.multiply(HUGE)
                 + " hatches="
@@ -629,7 +629,7 @@ public final class GodforgeEnergySmoke {
                         .get(0))
                     .equals(amount),
             "exotic running reload lost state");
-        WirelessNetworkManager.setUserEU(owner, state.getTotalEUBig());
+        WirelessTestAccounts.setBalance(owner, state.getTotalEUBig());
         finish(restored, owner);
         check(
             output(restored).getFluidProvider()
@@ -675,7 +675,7 @@ public final class GodforgeEnergySmoke {
             field(MTEExoticModule.class, "actualParallel").setLong(module, mainParallel);
             method(MTEExoticModule.class, "setPlasmaRecipe", GTRecipe.class).invoke(module, cached);
             field(MTEExoticModule.class, "recipeInProgress").setBoolean(module, true);
-            WirelessNetworkManager.setUserEU(owner, BALANCE);
+            WirelessTestAccounts.setBalance(owner, BALANCE);
             process(module, input);
             check(
                 state.getParallelsBig()
@@ -694,7 +694,7 @@ public final class GodforgeEnergySmoke {
                 "main maximum was multiplied into absolute hatch parallel");
             check(module.getCalculatedMaxParallel() == mainParallel, "main parallel upgrade state changed");
             check(!ultimate || state.getDuration() == (parallel == 1 ? 3 : 11), "ultimate duration was ignored");
-            WirelessNetworkManager.setUserEU(owner, state.getTotalEUBig());
+            WirelessTestAccounts.setBalance(owner, state.getTotalEUBig());
             finish(module, owner);
             check(
                 output(module).getFluidProvider()
@@ -733,7 +733,7 @@ public final class GodforgeEnergySmoke {
         method(MTEExoticModule.class, "setPlasmaRecipe", GTRecipe.class).invoke(module, recipe);
         field(MTEExoticModule.class, "recipeInProgress").setBoolean(module, true);
         field(MTEExoticModule.class, "recipeRegenerated").setBoolean(module, false);
-        WirelessNetworkManager.setUserEU(owner, BALANCE);
+        WirelessTestAccounts.setBalance(owner, BALANCE);
         process(module, input);
         check(
             state.isRunning() && state.getParallelsBig()
@@ -744,7 +744,7 @@ public final class GodforgeEnergySmoke {
                 .get(0)
                 .isEmpty(),
             "zero-input exotic recipe unexpectedly consumed an input");
-        WirelessNetworkManager.setUserEU(owner, state.getTotalEUBig());
+        WirelessTestAccounts.setBalance(owner, state.getTotalEUBig());
         finish(module, owner);
         // The native generator has inputs; recovery must persist this generated recipe,
         // rather than depending on an optional mod to generate another zero-input recipe.
@@ -752,7 +752,7 @@ public final class GodforgeEnergySmoke {
         field(MTEExoticModule.class, "recipeInProgress").setBoolean(module, true);
         module.mOutputBusses.clear();
         module.mOutputHatches.clear();
-        WirelessNetworkManager.setUserEU(owner, BALANCE);
+        WirelessTestAccounts.setBalance(owner, BALANCE);
         check(!attempt(module, input).wasSuccessful(), "zero-input output rejection fixture failed");
         NBTTagCompound saved = new NBTTagCompound();
         module.saveNBTData(saved);
@@ -773,7 +773,7 @@ public final class GodforgeEnergySmoke {
             state(restored).getTotalEUBig()
                 .equals(state.getTotalEUBig()),
             "waiting reload changed energy cost");
-        WirelessNetworkManager.setUserEU(owner, state(restored).getTotalEUBig());
+        WirelessTestAccounts.setBalance(owner, state(restored).getTotalEUBig());
         finish(restored, owner);
         check(
             output(restored).getFluidProvider()
@@ -808,10 +808,10 @@ public final class GodforgeEnergySmoke {
                     check(
                         generated.mInputs.length == 0 && generated.mFluidInputs.length == 0,
                         "EOHB configuration did not generate a zero-input recipe");
-                    WirelessNetworkManager.setUserEU(owner, BALANCE);
+                    WirelessTestAccounts.setBalance(owner, BALANCE);
                     process(module, input);
                     check(state(module).isRunning(), "EOHB first zero-input recipe did not start");
-                    WirelessNetworkManager.setUserEU(owner, state(module).getTotalEUBig());
+                    WirelessTestAccounts.setBalance(owner, state(module).getTotalEUBig());
                     finish(module, owner);
                     check(
                         output(module).getFluidProvider()
@@ -820,7 +820,7 @@ public final class GodforgeEnergySmoke {
                         "EOHB zero-input completion did not use absolute parallel");
                     module.mOutputBusses.clear();
                     module.mOutputHatches.clear();
-                    WirelessNetworkManager.setUserEU(owner, BALANCE);
+                    WirelessTestAccounts.setBalance(owner, BALANCE);
                     check(!attempt(module, input).wasSuccessful(), "missing output fixture was accepted");
                     NBTTagCompound saved = new NBTTagCompound();
                     module.saveNBTData(saved);
@@ -851,7 +851,7 @@ public final class GodforgeEnergySmoke {
         for (int tick = 0; tick < state.getDuration(); tick++)
             check(module.onRunningTick(null), "module wireless debit failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .signum() == 0,
             "module energy schedule did not debit exact total");
         WirelessControllerEnergy.complete(module);

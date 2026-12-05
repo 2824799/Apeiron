@@ -29,6 +29,7 @@ import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.common.machine.spaceelevator.ModuleParallelParameter;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.util.item.AEFluidStack;
 import appeng.util.item.AEItemStack;
@@ -38,7 +39,6 @@ import gregtech.api.util.GTRecipe;
 import gregtech.api.util.GTRecipeBuilder;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gtnhintergalactic.recipe.IGRecipeMaps;
 import gtnhintergalactic.recipe.SpaceMiningData;
@@ -210,7 +210,7 @@ public final class SpaceElevatorIntegrationSmoke {
         try {
             BigInteger totalEnergy = BigInteger.valueOf(TileEntityModulePump.ENERGY_CONSUMPTION)
                 .multiply(BigInteger.valueOf(60));
-            WirelessNetworkManager.setUserEU(owner, totalEnergy);
+            WirelessTestAccounts.setBalance(owner, totalEnergy);
             check(
                 module.checkProcessing_EM()
                     .wasSuccessful(),
@@ -229,7 +229,7 @@ public final class SpaceElevatorIntegrationSmoke {
                     .getCachedAmountBig()
                     .equals(BigInteger.valueOf(300)),
                 "pump lost fluid output");
-            WirelessNetworkManager.setUserEU(
+            WirelessTestAccounts.setBalance(
                 owner,
                 BigInteger.valueOf(TileEntityModulePump.ENERGY_CONSUMPTION)
                     .multiply(BigInteger.valueOf(20))
@@ -302,7 +302,7 @@ public final class SpaceElevatorIntegrationSmoke {
         set(module, "prevRecipes", new WeightedAsteroidList(Stream.of(recipe)));
         set(module, "prevDistance", 0);
         set(module, "prevAvailDroneMask", 0);
-        WirelessNetworkManager.setUserEU(owner, BigInteger.valueOf(480));
+        WirelessTestAccounts.setBalance(owner, BigInteger.valueOf(480));
         input.beginRecipeProcessing();
         try {
             check(
@@ -356,7 +356,7 @@ public final class SpaceElevatorIntegrationSmoke {
             .get();
         set(module, "prevRecipes", new WeightedAsteroidList(Stream.of(unlimitedRecipe)));
         BigInteger remaining = HUGE.subtract(BigInteger.valueOf(3));
-        WirelessNetworkManager.setUserEU(owner, remaining.multiply(BigInteger.valueOf(160)));
+        WirelessTestAccounts.setBalance(owner, remaining.multiply(BigInteger.valueOf(160)));
         input.beginRecipeProcessing();
         try {
             check(
@@ -401,7 +401,7 @@ public final class SpaceElevatorIntegrationSmoke {
         check(module.mMaxProgresstime == 1, "module ignored parent target duration");
         check(module.onRunningTick(null), "module wireless tick failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .signum() == 0,
             "module did not charge exact parent account");
         Method finish = TTMultiblockBase.class.getDeclaredMethod("addClassicOutputs_EM");

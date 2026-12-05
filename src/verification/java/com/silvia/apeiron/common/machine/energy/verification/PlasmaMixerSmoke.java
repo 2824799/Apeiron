@@ -25,6 +25,7 @@ import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
 import com.silvia.apeiron.config.MixinFeature;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.api.storage.data.IAEStack;
 import appeng.util.item.AEFluidStack;
@@ -38,7 +39,6 @@ import gregtech.api.util.GTRecipeBuilder;
 import gregtech.api.util.GTRecipeConstants;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gregtech.common.tileentities.machines.multi.MTETranscendentPlasmaMixer;
 
@@ -129,10 +129,10 @@ public final class PlasmaMixerSmoke {
         }
 
         void finish() {
-            BigInteger balance = WirelessNetworkManager.getUserEU(owner);
+            BigInteger balance = WirelessTestAccounts.getBalance(owner);
             check(machine.onRunningTick(null), "prepaid running tick failed");
             check(
-                WirelessNetworkManager.getUserEU(owner)
+                WirelessTestAccounts.getBalance(owner)
                     .equals(balance),
                 "prepaid batch debited twice");
             machine.complete();
@@ -200,7 +200,7 @@ public final class PlasmaMixerSmoke {
         Fixture f = new Fixture(recipe(), HUGE, false);
         f.settings()
             .setPlasmaMixerParallel(limit);
-        WirelessNetworkManager.setUserEU(f.owner, UNIT.multiply(HUGE));
+        WirelessTestAccounts.setBalance(f.owner, UNIT.multiply(HUGE));
         check(
             f.attempt()
                 .wasSuccessful(),
@@ -218,7 +218,7 @@ public final class PlasmaMixerSmoke {
                     .equals(UNIT.multiply(HUGE)),
             "prepaid cost changed");
         check(
-            WirelessNetworkManager.getUserEU(f.owner)
+            WirelessTestAccounts.getBalance(f.owner)
                 .signum() == 0 && f.input.getBuffers()
                     .get(0)
                     .isEmpty(),
@@ -242,7 +242,7 @@ public final class PlasmaMixerSmoke {
             .setPlasmaMixerParallel(BigInteger.ZERO);
         f.settings()
             .setPlasmaMixerDuration(7);
-        WirelessNetworkManager.setUserEU(f.owner, UNIT.multiply(BigInteger.valueOf(3)));
+        WirelessTestAccounts.setBalance(f.owner, UNIT.multiply(BigInteger.valueOf(3)));
         check(
             f.attempt()
                 .wasSuccessful()
@@ -276,10 +276,10 @@ public final class PlasmaMixerSmoke {
         Fixture f = new Fixture(recipe(), BigInteger.ONE, false);
         f.machine.mOutputBusses.clear();
         f.machine.mOutputHatches.clear();
-        WirelessNetworkManager.setUserEU(f.owner, UNIT);
+        WirelessTestAccounts.setBalance(f.owner, UNIT);
         check(
             !f.attempt()
-                .wasSuccessful() && WirelessNetworkManager.getUserEU(f.owner)
+                .wasSuccessful() && WirelessTestAccounts.getBalance(f.owner)
                     .equals(UNIT)
                 && f.input.getBuffers()
                     .get(0)
@@ -302,14 +302,14 @@ public final class PlasmaMixerSmoke {
         Fixture f = new Fixture(recipe, BigInteger.ONE, false);
         BigInteger cost = BigInteger.valueOf(Integer.MAX_VALUE)
             .pow(3);
-        WirelessNetworkManager.setUserEU(f.owner, cost);
+        WirelessTestAccounts.setBalance(f.owner, cost);
         check(
             f.attempt()
                 .wasSuccessful()
                 && f.state()
                     .getTotalEUBig()
                     .equals(cost)
-                && WirelessNetworkManager.getUserEU(f.owner)
+                && WirelessTestAccounts.getBalance(f.owner)
                     .signum() == 0,
             "metadata energy overflowed");
         f.finish();
@@ -326,7 +326,7 @@ public final class PlasmaMixerSmoke {
         tank.setBaseMetaTileEntity(new BaseMetaTileEntity());
         tank.mFluid = new FluidStack(FluidRegistry.LAVA, tank.getCapacity() - 3000);
         f.machine.mOutputHatches.add(tank);
-        WirelessNetworkManager.setUserEU(f.owner, UNIT.multiply(BigInteger.valueOf(5)));
+        WirelessTestAccounts.setBalance(f.owner, UNIT.multiply(BigInteger.valueOf(5)));
         check(
             f.attempt()
                 .wasSuccessful()
@@ -336,14 +336,14 @@ public final class PlasmaMixerSmoke {
             "physical output did not bound parallel");
         f.finish();
         check(
-            tank.mFluid.amount == tank.getCapacity() && WirelessNetworkManager.getUserEU(f.owner)
+            tank.mFluid.amount == tank.getCapacity() && WirelessTestAccounts.getBalance(f.owner)
                 .equals(UNIT.multiply(BigInteger.valueOf(2))),
             "physical output or energy conservation changed");
     }
 
     private static void verifyChangedBalance() throws ReflectiveOperationException {
         Fixture f = new Fixture(recipe(), BigInteger.valueOf(2), false);
-        WirelessNetworkManager.setUserEU(f.owner, UNIT.multiply(BigInteger.valueOf(2)));
+        WirelessTestAccounts.setBalance(f.owner, UNIT.multiply(BigInteger.valueOf(2)));
         f.input.beginRecipeProcessing();
         try {
             com.silvia.apeiron.common.machine.parallel.BigPrepaidParallelHelper helper = new com.silvia.apeiron.common.machine.parallel.BigPrepaidParallelHelper(
@@ -369,7 +369,7 @@ public final class PlasmaMixerSmoke {
                 helper.getResult()
                     .wasSuccessful(),
                 "account-change plan failed");
-            WirelessNetworkManager.setUserEU(f.owner, BigInteger.ZERO);
+            WirelessTestAccounts.setBalance(f.owner, BigInteger.ZERO);
             check(
                 !helper.start(1)
                     .wasSuccessful()
@@ -397,7 +397,7 @@ public final class PlasmaMixerSmoke {
             .setPlasmaMixerParallel(HUGE);
         f.settings()
             .setPlasmaMixerDuration(9);
-        WirelessNetworkManager.setUserEU(f.owner, UNIT.multiply(HUGE));
+        WirelessTestAccounts.setBalance(f.owner, UNIT.multiply(HUGE));
         check(
             f.attempt()
                 .wasSuccessful(),
@@ -456,7 +456,7 @@ public final class PlasmaMixerSmoke {
             .multiply(BigInteger.valueOf(recipe.mDuration))
             .multiply(BigInteger.valueOf(recipe.getMetadataOrDefault(GTRecipeConstants.EU_MULTIPLIER, 10)))
             .multiply(HUGE);
-        WirelessNetworkManager.setUserEU(f.owner, cost);
+        WirelessTestAccounts.setBalance(f.owner, cost);
         check(
             f.attempt()
                 .wasSuccessful()
@@ -486,7 +486,7 @@ public final class PlasmaMixerSmoke {
             !((Object) f.machine instanceof BigPlasmaMixerController) && f.machine.getMultiplier() == 1,
             "disabled integration remained active");
         f.machine.setMultiplier(2);
-        WirelessNetworkManager.setUserEU(f.owner, UNIT.multiply(BigInteger.valueOf(2)));
+        WirelessTestAccounts.setBalance(f.owner, UNIT.multiply(BigInteger.valueOf(2)));
         check(
             f.attempt()
                 .wasSuccessful() && f.machine.mMaxProgresstime == 100
@@ -494,7 +494,7 @@ public final class PlasmaMixerSmoke {
                     .isRunning(),
             "disabled native behavior changed");
         check(
-            WirelessNetworkManager.getUserEU(f.owner)
+            WirelessTestAccounts.getBalance(f.owner)
                 .signum() == 0,
             "disabled native energy changed");
         Apeiron.LOG

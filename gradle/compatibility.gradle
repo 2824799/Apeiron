@@ -1,10 +1,20 @@
 import groovy.json.JsonSlurper
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+
+abstract class ApeironCompatibilityMinecraft implements BuildService<BuildServiceParameters.None> {}
 
 // Compile Apeiron once. Only the verification classpath changes between pack releases.
 def compatibilityProfiles = new JsonSlurper().parse(file("compatibility/gtnh-profiles.json")).profiles
+def latestStable = compatibilityProfiles.findAll { it.pack ==~ /\d+\.\d+\.\d+/ }.last().pack
+def latestDaily = compatibilityProfiles.findAll { it.pack.startsWith("daily-") }.last().pack
 def compatibilityTasks = []
 def compatibilityClientTasks = []
 def compatibilityContractTasks = []
+def representativeTasks = [server: [], client: []]
+def runtimeSlot = gradle.sharedServices.registerIfAbsent("apeironCompatibilityMinecraft", ApeironCompatibilityMinecraft) {
+    maxParallelUsages = 1
+}
 repositories {
     exclusiveContent {
         forRepository {
@@ -35,11 +45,14 @@ afterEvaluate {
                     .withClassifier("dev")
             }
         }
-        ["GT5-Unofficial", "Applied-Energistics-2-Unofficial", "AE2FluidCraft-Rework",
-            "ThaumicEnergistics", "Avaritia", "CodeChickenCore"].each { module ->
+        def ae2 = profile.modules.containsKey("Applied-Energistics-2-NH")
+            ? "Applied-Energistics-2-NH" : "Applied-Energistics-2-Unofficial"
+        def coreModules = ["GT5-Unofficial", ae2, "Avaritia", "CodeChickenCore"]
+        // AE2-NH bundles the fluid crafting and essentia integrations; loading their old JARs duplicates classes.
+        coreModules.addAll(["AE2FluidCraft-Rework", "ThaumicEnergistics"].findAll { profile.modules.containsKey(it) })
+        coreModules.each { module ->
             dependencies.add(runtime.name, "com.github.GTNewHorizons:${module}:${profile.modules[module]}:dev")
         }
-        dependencies { add(runtime.name, rfg.deobf("com.github.GTNewHorizons:Chisel:${profile.modules['Chisel']}")) }
         dependencies.add(runtime.name, "apeiron.development:industrialcraft-2:2.2.828-experimental:dev")
         dependencies.add(runtime.name, "thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev")
         [server: "runServer25", client: "runClient25"].each { side, runTask ->
@@ -74,6 +87,7 @@ afterEvaluate {
             def verification = tasks.register(side == "server" ? "compatibility_${suffix}" : "compatibilityClient_${suffix}", JavaExec) {
                 group = "verification"
                 description = "Verify the common Apeiron artifact with GTNH ${profile.pack} dependencies."
+                usesService(runtimeSlot)
                 dependsOn launcher.taskDependencies.getDependencies(launcher), snapshot
                 mainClass.set(launcher.mainClass)
                 javaLauncher.set(launcher.javaLauncher)
@@ -156,24 +170,23 @@ afterEvaluate {
                     outputs.file(report)
                 })
             }
-            def precedingChecks = (compatibilityTasks + compatibilityClientTasks).toList()
-            verification.configure { mustRunAfter(precedingChecks) }
             (side == "server" ? compatibilityTasks : compatibilityClientTasks).add(verification)
+            if (profile.pack in [latestStable, latestDaily]) representativeTasks[side].add(verification)
         }
     }
 }
 
 tasks.register("compatibilityCheck") {
     group = "verification"
-    description = "Check every historical target contract and run the newest supported server profile."
+    description = "Check every target contract and run the latest stable and pinned daily server profiles."
     dependsOn compatibilityContractTasks
-    dependsOn provider { compatibilityTasks.takeRight(1) }
+    dependsOn provider { representativeTasks.server }
 }
 
 tasks.register("compatibilityClientCheck") {
     group = "verification"
-    description = "Run GUI and rendering regressions on the newest supported client profile."
-    dependsOn provider { compatibilityClientTasks.takeRight(1) }
+    description = "Run GUI and rendering regressions on the latest stable and pinned daily client profiles."
+    dependsOn provider { representativeTasks.client }
 }
 
 tasks.register("compatibilityFullCheck") {

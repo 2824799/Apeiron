@@ -20,6 +20,7 @@ import com.silvia.apeiron.common.machine.me.output.verification.InfiniteMEOutput
 import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.util.item.AEItemStack;
 import gregtech.api.enums.GTValues;
@@ -36,7 +37,6 @@ import gregtech.api.util.GTRecipe;
 import gregtech.api.util.GTRecipeConstants;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gregtech.common.tileentities.machines.multi.pcb.MTEPCBFactory;
 
@@ -120,7 +120,7 @@ public final class PcbFactoryEnergySmoke {
         state(factory).setVoltageSetting(32);
         state(factory).setParallelSettingBig(HUGE);
         state(factory).setTargetDuration(3);
-        WirelessNetworkManager.setUserEU(owner, HUGE.multiply(BigInteger.valueOf(100000)));
+        WirelessTestAccounts.setBalance(owner, HUGE.multiply(BigInteger.valueOf(100000)));
         return owner;
     }
 
@@ -216,10 +216,10 @@ public final class PcbFactoryEnergySmoke {
                 .equals(expectedItems.add(expectedFluids)),
             "PCB scaled outputs lost on save");
 
-        BigInteger before = WirelessNetworkManager.getUserEU(owner);
+        BigInteger before = WirelessTestAccounts.getBalance(owner);
         for (int tick = 0; tick < duration; tick++) check(factory.onRunningTick(null), "PCB wireless debit failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(before.subtract(state(factory).getTotalEUBig())),
             "PCB debit was rounded, duplicated or truncated");
         factory.complete();
@@ -256,17 +256,17 @@ public final class PcbFactoryEnergySmoke {
         Factory factory = new Factory(recipe, 50);
         UUID owner = energy(factory, true);
         if (receiver) output(factory);
-        if (!funded) WirelessNetworkManager.setUserEU(owner, BigInteger.ONE);
+        if (!funded) WirelessTestAccounts.setBalance(owner, BigInteger.ONE);
         BigInteger amount = HUGE.multiply(BigInteger.valueOf(2));
         MTEInfinitePatternInputAssembly input = input(factory, amount);
-        BigInteger before = WirelessNetworkManager.getUserEU(owner);
+        BigInteger before = WirelessTestAccounts.getBalance(owner);
         check(!process(factory, input).wasSuccessful(), "PCB prerequisites/output/budget bypassed");
         check(
             !state(factory).isRunning() && input.getBuffers()
                 .get(0)
                 .getItemAmountBig()
                 .equals(amount)
-                && WirelessNetworkManager.getUserEU(owner)
+                && WirelessTestAccounts.getBalance(owner)
                     .equals(before),
             "rejected PCB recipe spent resources");
     }

@@ -31,7 +31,7 @@ tasks.named('compileVerificationJava', JavaCompile) {
 // It deliberately avoids MCP Minecraft method references and is never bundled with Apeiron.
 sourceSets {
     productionVerification {
-        compileClasspath += sourceSets.main.compileClasspath
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
     }
 }
 tasks.register('productionVerificationJar', Jar) {

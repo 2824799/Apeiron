@@ -26,6 +26,7 @@ import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
 import com.silvia.apeiron.mixin.gregtech.output.MultiBlockProcessingAccessor;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.util.item.AEItemStack;
 import gregtech.api.logic.ProcessingLogic;
@@ -38,7 +39,6 @@ import gregtech.api.util.OverclockCalculator;
 import gregtech.api.util.ParallelHelper;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gregtech.common.tileentities.machines.multi.MTEElectricBlastFurnace;
 
@@ -144,7 +144,7 @@ public final class RecipeModifierSmoke {
         MainConfig.machine.enableRecipeOutputChance = mode != 2;
         UUID owner = UUID.randomUUID();
         BigInteger initial = HUGE.multiply(BigInteger.valueOf(8000));
-        WirelessNetworkManager.setUserEU(owner, initial);
+        WirelessTestAccounts.setBalance(owner, initial);
         Machine machine = new Machine(mode == 0 ? 128 : mode == 1 ? 32 : 128);
         MTEInfiniteEnergyHatch hatch = (MTEInfiniteEnergyHatch) tile(
             ultimate ? ApeironMachines.ULTIMATE_ENERGY_HATCH_OFFSET : ApeironMachines.INFINITE_ENERGY_HATCH_OFFSET,

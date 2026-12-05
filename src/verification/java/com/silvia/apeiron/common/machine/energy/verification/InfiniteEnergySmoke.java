@@ -23,6 +23,7 @@ import com.silvia.apeiron.common.machine.parallel.RecipeChanceEffects;
 import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.util.item.AEItemStack;
 import gregtech.api.logic.ProcessingLogic;
@@ -34,7 +35,6 @@ import gregtech.api.util.OverclockCalculator;
 import gregtech.api.util.ParallelHelper;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gregtech.common.tileentities.machines.multi.MTEElectricBlastFurnace;
 
@@ -164,7 +164,7 @@ public final class InfiniteEnergySmoke {
                 state.getLimit()
                     .isUnlimited(),
                 "manual zero does not mean unlimited");
-            WirelessNetworkManager.setUserEU(owner, HUGE.multiply(BigInteger.valueOf(8 * 20L)));
+            WirelessTestAccounts.setBalance(owner, HUGE.multiply(BigInteger.valueOf(8 * 20L)));
             MTEBoundlessMEOutputBus receiving = (MTEBoundlessMEOutputBus) controller.mOutputBusses.get(0);
             controller.mOutputBusses.clear();
             source.beginRecipeProcessing();
@@ -212,7 +212,7 @@ public final class InfiniteEnergySmoke {
                 hatch.getAvailableEUBig()
                     .equals(balance.subtract(state.getEUtBig())),
                 "wireless tick was not debited exactly once");
-            WirelessNetworkManager.setUserEU(owner, BigInteger.ONE);
+            WirelessTestAccounts.setBalance(owner, BigInteger.ONE);
             int beforeProgress = controller.mProgresstime;
             check(!controller.onRunningTick(null) && state.isRunning(), "low balance discarded recipe");
             check(
@@ -405,7 +405,7 @@ public final class InfiniteEnergySmoke {
         WirelessRecipeState boundedState = ((BigWirelessController) (Object) bounded).getWirelessRecipeState();
         boundedState.setParallelSettingBig(BigInteger.ZERO);
         MTEInfinitePatternInputAssembly boundedInput = input(bounded, HUGE);
-        WirelessNetworkManager.setUserEU(owner, BigInteger.valueOf(800));
+        WirelessTestAccounts.setBalance(owner, BigInteger.valueOf(800));
         runRecipe(bounded, boundedInput);
         check(
             boundedState.getParallelsBig()
@@ -433,7 +433,7 @@ public final class InfiniteEnergySmoke {
         WirelessRecipeState physicalState = ((BigWirelessController) (Object) physical).getWirelessRecipeState();
         physicalState.setParallelSettingBig(BigInteger.ZERO);
         MTEInfinitePatternInputAssembly physicalInput = input(physical, HUGE);
-        WirelessNetworkManager.setUserEU(owner, HUGE.multiply(BigInteger.valueOf(160)));
+        WirelessTestAccounts.setBalance(owner, HUGE.multiply(BigInteger.valueOf(160)));
         runRecipe(physical, physicalInput);
         check(
             physicalState.getParallelsBig()
@@ -447,7 +447,7 @@ public final class InfiniteEnergySmoke {
         ultimateState.setParallelSettingBig(BigInteger.ZERO);
         ultimateState.setTargetDuration(7);
         MTEInfinitePatternInputAssembly ultimateInput = input(ultimate, BigInteger.valueOf(11));
-        WirelessNetworkManager.setUserEU(owner, BigInteger.valueOf(1760));
+        WirelessTestAccounts.setBalance(owner, BigInteger.valueOf(1760));
         runRecipe(ultimate, ultimateInput);
         check(ultimate.mMaxProgresstime == 7 && ultimateState.isLossless(), "ultimate completion time ignored");
         check(
@@ -455,7 +455,7 @@ public final class InfiniteEnergySmoke {
                 .equals(BigInteger.valueOf(1760)),
             "ultimate charged overclock rather than base recipe cost");
         check(ultimate.onRunningTick(null), "ultimate first tick");
-        WirelessNetworkManager.setUserEU(owner, BigInteger.ZERO);
+        WirelessTestAccounts.setBalance(owner, BigInteger.ZERO);
         BigInteger retryCost = ultimateState.nextDebit(10000);
         check(
             !ultimate.onRunningTick(null) && ultimateState.nextDebit(10000)
@@ -470,10 +470,10 @@ public final class InfiniteEnergySmoke {
             "lossless remainder failed to reload");
         BigInteger remaining = BigInteger.valueOf(1760)
             .subtract(BigInteger.valueOf(252));
-        WirelessNetworkManager.setUserEU(owner, remaining);
+        WirelessTestAccounts.setBalance(owner, remaining);
         for (int tick = 1; tick < 7; tick++) check(ultimate.onRunningTick(null), "ultimate resumed tick");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .signum() == 0,
             "lossless rounding added or lost EU");
 
@@ -516,7 +516,7 @@ public final class InfiniteEnergySmoke {
         WirelessRecipeState state = ((BigWirelessController) (Object) controller).getWirelessRecipeState();
         state.setParallelSettingBig(BigInteger.ZERO);
         MTEInfinitePatternInputAssembly inputs = input(controller, HUGE);
-        WirelessNetworkManager.setUserEU(owner, HUGE.multiply(BigInteger.valueOf(160)));
+        WirelessTestAccounts.setBalance(owner, HUGE.multiply(BigInteger.valueOf(160)));
         runRecipe(controller, inputs);
         check(
             state.getParallelsBig()

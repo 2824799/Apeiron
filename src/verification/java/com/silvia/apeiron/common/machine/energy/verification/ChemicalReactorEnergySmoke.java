@@ -25,6 +25,7 @@ import com.silvia.apeiron.common.machine.parallel.BigRecipeParallelHelper;
 import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.api.storage.data.IAEStack;
 import appeng.util.item.AEFluidStack;
@@ -37,7 +38,6 @@ import gregtech.api.recipe.RecipeMaps;
 import gregtech.api.recipe.check.CheckRecipeResult;
 import gregtech.api.util.GTModHandler;
 import gregtech.api.util.GTRecipe;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.tileentities.machines.multi.MTELargeChemicalReactor;
 import gregtech.common.tileentities.machines.multi.MTEMegaChemicalReactor;
 
@@ -120,7 +120,7 @@ public final class ChemicalReactorEnergySmoke {
         check(input.addToBufferBig(0, stocks), "chemical exact input setup failed");
         machine.mDualInputHatches.add(input);
         BigInteger cost = HUGE.multiply(BigInteger.valueOf((long) recipe.mEUt * recipe.mDuration));
-        WirelessNetworkManager.setUserEU(owner, cost.multiply(BigInteger.TEN));
+        WirelessTestAccounts.setBalance(owner, cost.multiply(BigInteger.TEN));
         input.beginRecipeProcessing();
         try {
             CheckRecipeResult result = machine.checkProcessing();
@@ -164,7 +164,7 @@ public final class ChemicalReactorEnergySmoke {
                 && restored.getTotalEUBig()
                     .equals(cost),
             "chemical running state reload lost exact values");
-        BigInteger balance = WirelessNetworkManager.getUserEU(owner);
+        BigInteger balance = WirelessTestAccounts.getBalance(owner);
         complete(machine);
         complete(machine);
         check(
@@ -173,7 +173,7 @@ public final class ChemicalReactorEnergySmoke {
                 .equals(produced),
             "fertilizer completion truncated or duplicated output");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(balance),
             "chemical completion charged energy again");
     }

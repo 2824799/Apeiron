@@ -31,6 +31,7 @@ import com.silvia.apeiron.common.machine.parallel.NativeParallelPolicy;
 import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.util.item.AEItemStack;
 import gregtech.api.logic.ProcessingLogic;
@@ -43,7 +44,6 @@ import gregtech.api.util.OverclockCalculator;
 import gregtech.api.util.ParallelHelper;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gtnhintergalactic.recipe.SpacePumpingRecipes;
 import gtnhintergalactic.tile.multi.elevator.TileEntitySpaceElevator;
@@ -143,7 +143,7 @@ public final class MessTechIntegrationSmoke {
         state(machine).setParallelSettingBig(HUGE);
         state(machine).setVoltageSetting(30);
         state(machine).setTargetDuration(3);
-        WirelessNetworkManager.setUserEU(owner, BigInteger.TEN.pow(90));
+        WirelessTestAccounts.setBalance(owner, BigInteger.TEN.pow(90));
     }
 
     private static GTRecipe recipe(ItemStack item, ItemStack output, int ticks) {
@@ -247,11 +247,11 @@ public final class MessTechIntegrationSmoke {
                 state(restored).getTotalEUBig()
                     .equals(expected),
                 name + " recipe lost on reload");
-            BigInteger before = WirelessNetworkManager.getUserEU(owner);
+            BigInteger before = WirelessTestAccounts.getBalance(owner);
             for (int tick = 0; tick < state.getDuration(); tick++)
                 check(WirelessControllerEnergy.debitTick(machine), name + " power debit failed");
             check(
-                before.subtract(WirelessNetworkManager.getUserEU(owner))
+                before.subtract(WirelessTestAccounts.getBalance(owner))
                     .equals(expected),
                 name + " double or missing debit");
             WirelessControllerEnergy.complete(machine);
@@ -339,15 +339,15 @@ public final class MessTechIntegrationSmoke {
                     "nano exact GUI rows failed to build");
             }
             BigInteger expectedEU = tasks.energy();
-            WirelessNetworkManager.setUserEU(owner, BigInteger.ZERO);
+            WirelessTestAccounts.setBalance(owner, BigInteger.ZERO);
             MessTechAccess.call(machine, "tickThread", machine.getBaseMetaTileEntity(), a, 0L);
             check(
                 ((Number) MessTechAccess.call(a, "getProgressTime")).intValue() == 0 && tasks.isActive(),
                 "nano power pause lost task");
-            WirelessNetworkManager.setUserEU(owner, expectedEU);
+            WirelessTestAccounts.setBalance(owner, expectedEU);
             MessTechAccess.call(machine, "tickThread", machine.getBaseMetaTileEntity(), a, 1L);
             MessTechAccess.call(machine, "tickThread", machine.getBaseMetaTileEntity(), b, 1L);
-            BigInteger unpaid = WirelessNetworkManager.getUserEU(owner);
+            BigInteger unpaid = WirelessTestAccounts.getBalance(owner);
             NBTTagCompound saved = new NBTTagCompound();
             machine.saveNBTData(saved);
             MTEMultiBlockBase restored = machine("MTNanoScaleFoundry");
@@ -362,7 +362,7 @@ public final class MessTechIntegrationSmoke {
                 "nano ledger lost on reload");
             Object[] restoredThreads = ((Collection<?>) MessTechAccess.call(restored, "getThreads")).toArray();
             Object ra = restoredThreads[0], rb = restoredThreads[2];
-            WirelessNetworkManager.setUserEU(owner, unpaid);
+            WirelessTestAccounts.setBalance(owner, unpaid);
             java.util.List<?> receivers = new ArrayList<>(restored.mOutputBusses);
             restored.mOutputBusses.clear();
             restored.mOutputHatches.clear();
@@ -373,14 +373,14 @@ public final class MessTechIntegrationSmoke {
             check(
                 loaded.isActive() && loaded.eut()
                     .signum() == 0
-                    && WirelessNetworkManager.getUserEU(owner)
+                    && WirelessTestAccounts.getBalance(owner)
                         .signum() == 0,
                 "nano output retry lost a paid task or charged it again");
             restored.mOutputBusses.addAll((java.util.Collection) receivers);
             MessTechAccess.call(restored, "tickThread", restored.getBaseMetaTileEntity(), ra, 0L);
             MessTechAccess.call(restored, "tickThread", restored.getBaseMetaTileEntity(), rb, 0L);
             check(
-                !loaded.isActive() && WirelessNetworkManager.getUserEU(owner)
+                !loaded.isActive() && WirelessTestAccounts.getBalance(owner)
                     .signum() == 0,
                 "nano recovery or energy conservation failed");
             check(
@@ -420,12 +420,12 @@ public final class MessTechIntegrationSmoke {
             .next();
         Arrays.fill((int[]) MessTechAccess.get(machine, "planetTypes"), key.getLeft());
         Arrays.fill((int[]) MessTechAccess.get(machine, "gasTypes"), key.getRight());
-        BigInteger before = WirelessNetworkManager.getUserEU(owner);
+        BigInteger before = WirelessTestAccounts.getBalance(owner);
         CheckRecipeResult result = (CheckRecipeResult) MessTechAccess.call(machine, "checkProcessing_EM");
         check(result.wasSuccessful(), "MessTech pump rejected parent hatch");
         BigInteger actual = state(machine).getParallelsBig();
         check(actual.equals(HUGE.multiply(BigInteger.valueOf(4))), "pump slot parallels changed");
-        check(before.equals(WirelessNetworkManager.getUserEU(owner)), "pump charged native lump and Apeiron ledger");
+        check(before.equals(WirelessTestAccounts.getBalance(owner)), "pump charged native lump and Apeiron ledger");
         check(machine.supportsPowerPanel(), "MessTech module energy controls hidden");
         check(
             ((BigSpaceElevatorModule) machine).getModuleParallelLimitBig()
@@ -442,7 +442,7 @@ public final class MessTechIntegrationSmoke {
         for (int i = 0; i < state(machine).getDuration(); i++)
             check(WirelessControllerEnergy.debitTick(machine), "pump debit failed");
         check(
-            before.subtract(WirelessNetworkManager.getUserEU(owner))
+            before.subtract(WirelessTestAccounts.getBalance(owner))
                 .equals(cost),
             "pump EU debit mismatch");
         MessTechAccess.call(machine, "disconnect");
@@ -488,7 +488,7 @@ public final class MessTechIntegrationSmoke {
             parallels.multiply(BigInteger.valueOf(300)));
         machine.mInputBusses.add(items.bus);
         parent.mInputHatches.add(plasma.hatch);
-        BigInteger before = WirelessNetworkManager.getUserEU(owner);
+        BigInteger before = WirelessTestAccounts.getBalance(owner);
         try {
             items.begin();
             CheckRecipeResult result;
@@ -514,13 +514,13 @@ public final class MessTechIntegrationSmoke {
             check(
                 sum(state(machine).getOutputsUnsorted()).equals(parallels.multiply(BigInteger.valueOf(6))),
                 "miner exact ore output changed");
-            check(before.equals(WirelessNetworkManager.getUserEU(owner)), "miner charged native lump twice");
+            check(before.equals(WirelessTestAccounts.getBalance(owner)), "miner charged native lump twice");
             check(machine.mMaxProgresstime == (ultimate ? 3 : 21), "miner time ignored");
             BigInteger cost = state(machine).getTotalEUBig();
             for (int i = 0; i < state(machine).getDuration(); i++)
                 check(WirelessControllerEnergy.debitTick(machine), "miner power debit failed");
             check(
-                before.subtract(WirelessNetworkManager.getUserEU(owner))
+                before.subtract(WirelessTestAccounts.getBalance(owner))
                     .equals(cost),
                 "miner cost not conserved");
             GTRecipe weighted = recipe(new ItemStack(Items.diamond), new ItemStack(Items.emerald), 20);
@@ -568,7 +568,7 @@ public final class MessTechIntegrationSmoke {
             AEItemStack.create(recipe.mInputs[0]),
             HUGE.multiply(BigInteger.valueOf(2)));
         machine.mInputBusses.add(input.bus);
-        BigInteger before = WirelessNetworkManager.getUserEU(owner);
+        BigInteger before = WirelessTestAccounts.getBalance(owner);
         try {
             input.begin();
             CheckRecipeResult result;
@@ -589,13 +589,13 @@ public final class MessTechIntegrationSmoke {
             check(
                 sum(state(machine).getOutputsUnsorted()).equals(HUGE.multiply(BigInteger.TEN)),
                 "assembler output truncated");
-            check(before.equals(WirelessNetworkManager.getUserEU(owner)), "assembler charged native lump twice");
+            check(before.equals(WirelessTestAccounts.getBalance(owner)), "assembler charged native lump twice");
             check(machine.mMaxProgresstime == (ultimate ? 2 : 1), "assembler native/ultimate time ignored");
             BigInteger cost = state(machine).getTotalEUBig();
             for (int i = 0; i < state(machine).getDuration(); i++)
                 check(WirelessControllerEnergy.debitTick(machine), "assembler power debit failed");
             check(
-                before.subtract(WirelessNetworkManager.getUserEU(owner))
+                before.subtract(WirelessTestAccounts.getBalance(owner))
                     .equals(cost),
                 "assembler power accounting changed");
         } finally {
@@ -745,11 +745,11 @@ public final class MessTechIntegrationSmoke {
             } finally {
                 items.end();
             }
-            BigInteger before = WirelessNetworkManager.getUserEU(owner);
+            BigInteger before = WirelessTestAccounts.getBalance(owner);
             check(WirelessControllerEnergy.debitTick(machine), "nanite stall caused shutdown");
             MessTechAccess.call(machine, "incrementProgressTime");
             check(
-                machine.mProgresstime == 0 && before.equals(WirelessNetworkManager.getUserEU(owner)),
+                machine.mProgresstime == 0 && before.equals(WirelessTestAccounts.getBalance(owner)),
                 "missing nanites advanced or consumed energy");
             NBTTagCompound saved = new NBTTagCompound();
             machine.saveNBTData(saved);
@@ -821,7 +821,7 @@ public final class MessTechIntegrationSmoke {
                 long base = 0;
                 for (ItemStack drop : nativeDrops) base += drop.stackSize;
                 check(base > 0, "native apiary produced no fixture drops");
-                BigInteger before = WirelessNetworkManager.getUserEU(owner);
+                BigInteger before = WirelessTestAccounts.getBalance(owner);
                 CheckRecipeResult result = (CheckRecipeResult) MessTechAccess.call(machine, "checkProcessing_EM");
                 check(result.wasSuccessful(), "apiary rejected parent hatch");
                 check(
@@ -833,12 +833,12 @@ public final class MessTechIntegrationSmoke {
                     "apiary genome/tier production changed");
                 check(ItemStack.areItemStacksEqual(queen, slots[0]), "apiary queen was consumed");
                 check(machine.mMaxProgresstime == (ultimate ? 2 : 100), "apiary time setting ignored");
-                check(before.equals(WirelessNetworkManager.getUserEU(owner)), "apiary charged native lump twice");
+                check(before.equals(WirelessTestAccounts.getBalance(owner)), "apiary charged native lump twice");
                 BigInteger cost = state(machine).getTotalEUBig();
                 for (int i = 0; i < state(machine).getDuration(); i++)
                     check(WirelessControllerEnergy.debitTick(machine), "apiary energy failed");
                 check(
-                    before.subtract(WirelessNetworkManager.getUserEU(owner))
+                    before.subtract(WirelessTestAccounts.getBalance(owner))
                         .equals(cost),
                     "apiary energy not conserved");
             }

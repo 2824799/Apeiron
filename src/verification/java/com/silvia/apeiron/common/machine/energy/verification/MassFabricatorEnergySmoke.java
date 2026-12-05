@@ -24,6 +24,7 @@ import com.silvia.apeiron.common.machine.me.output.verification.InfiniteMEOutput
 import com.silvia.apeiron.common.machine.parallel.WirelessRecipeState;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.api.storage.data.IAEStack;
 import appeng.util.item.AEItemStack;
@@ -34,7 +35,6 @@ import gregtech.api.util.GTRecipe;
 import gregtech.api.util.GTUtility;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gtPlusPlus.xmod.gregtech.common.tileentities.machines.multi.production.MTEMassFabricator;
 
@@ -178,7 +178,7 @@ public final class MassFabricatorEnergySmoke {
             controller,
             GTUtility.copyAmount(1, recipe.mInputs[0]),
             BigInteger.ONE);
-        WirelessNetworkManager.setUserEU(
+        WirelessTestAccounts.setBalance(
             owner,
             HUGE.multiply(BigInteger.valueOf(recipe.mEUt))
                 .multiply(BigInteger.valueOf(recipe.mDuration))
@@ -197,7 +197,7 @@ public final class MassFabricatorEnergySmoke {
         check(controller.mMaxProgresstime == (ultimate ? 7 : recipe.mDuration), "native/ultimate UU time ignored");
         BigInteger expected = HUGE.multiply(BigInteger.valueOf(recipe.mFluidOutputs[0].amount));
         check(total(state(controller).getOutputDisplay()).equals(expected), "UU output truncated");
-        BigInteger balance = WirelessNetworkManager.getUserEU(owner);
+        BigInteger balance = WirelessTestAccounts.getBalance(owner);
         controller.complete();
         controller.complete();
         check(
@@ -206,7 +206,7 @@ public final class MassFabricatorEnergySmoke {
                 .equals(expected),
             "UU output duplicated/truncated");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(balance),
             "completion double charged energy");
 
@@ -220,7 +220,7 @@ public final class MassFabricatorEnergySmoke {
             BigInteger.ONE);
         BigInteger per = state(controller).getTotalEUBig()
             .divide(HUGE);
-        WirelessNetworkManager.setUserEU(budgetOwner, per.multiply(BigInteger.valueOf(3)));
+        WirelessTestAccounts.setBalance(budgetOwner, per.multiply(BigInteger.valueOf(3)));
         start(budget, budgetInput);
         check(
             state(budget).getParallelsBig()
@@ -241,7 +241,7 @@ public final class MassFabricatorEnergySmoke {
         MTEInfiniteMEOutputAssembly output = output(controller);
         ItemStack recyclerInput = recyclerInput();
         MTEInfinitePatternInputAssembly input = input(controller, recyclerInput, HUGE);
-        WirelessNetworkManager.setUserEU(owner, HUGE.multiply(BigInteger.valueOf(32 * 40L)));
+        WirelessTestAccounts.setBalance(owner, HUGE.multiply(BigInteger.valueOf(32 * 40L)));
         start(controller, input);
         check(
             state(controller).getParallelsBig()
@@ -275,12 +275,12 @@ public final class MassFabricatorEnergySmoke {
         Controller restored = new Controller(1);
         restored.loadNBTData(saved);
         check(total(state(restored).getOutputDisplay()).equals(count), "reload rerolled outputs");
-        BigInteger before = WirelessNetworkManager.getUserEU(owner);
+        BigInteger before = WirelessTestAccounts.getBalance(owner);
         BigInteger cost = state(controller).getTotalEUBig();
         for (int i = 0; i < controller.mMaxProgresstime; i++)
             check(controller.onRunningTick(null), "recycler tick debit failed");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(before.subtract(cost)),
             "recycler energy not conserved");
         controller.complete();

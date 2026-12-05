@@ -1,10 +1,10 @@
-# 历史版本兼容检查
+# 版本兼容检查
 
 Apeiron 编译一次，运行时检测依赖类和方法，选择对应 Mixin 或桥接实现。玩家使用一个 JAR；版本清单只用于切换检查的运行依赖。
 
 ## 当前范围
 
-最低版本为 GTNH 2.9.0-beta-1，包含截至 2026-10-04 已列入清单的 beta、RC 和正式发布版本。清单固定在 `gtnh-profiles.json`，新增发布版本后需要更新清单并重新验证；构建不会自动把尚未验证的版本声明为支持。
+版本清单固定在 `gtnh-profiles.json`，包含 GTNH 2.9.0-beta-1 到 2.9.2 的发布版本，以及指定的官方每日构建。新增版本需更新清单并重新验证。
 
 | GTNH | AE2 | GregTech |
 | --- | --- | --- |
@@ -12,6 +12,11 @@ Apeiron 编译一次，运行时检测依赖类和方法，选择对应 Mixin �
 | 2.9.0-beta-2 | rv3-beta-1000-GTNH | 5.09.54.20 |
 | 2.9.0-beta-3 | rv3-beta-1050-GTNH | 5.09.54.132 |
 | 2.9.0-RC-1 | rv3-beta-1073-GTNH | 5.09.54.183 |
+| 2.9.0-RC-2 | rv3-beta-1080-GTNH | 5.09.54.205 |
+| 2.9.0 | rv3-beta-1095-GTNH | 5.09.54.265 |
+| 2.9.1 | rv3-beta-1104-GTNH | 5.09.54.275 |
+| 2.9.2 | rv3-beta-1104-GTNH | 5.09.54.277 |
+| daily-2026-12-05+872 | AE2-NH 1.0.22 | 5.09.55.58 |
 
 清单记录官方整合包对应的模组版本与提交。检查加载 Apeiron 所需核心模组及其依赖闭包，并按清单固定已加载的 GTNH 模组版本。它不是启动完整整合包或玩家存档；第三方模组的历史版本组合暂不在矩阵范围内。Minecraft 启动器与 Java 25 引导来自项目已有的开发环境。
 
@@ -19,17 +24,17 @@ Apeiron 编译一次，运行时检测依赖类和方法，选择对应 Mixin �
 
 | 命令 | 静态检查 | Minecraft 启动 |
 | --- | --- | --- |
-| `./gradlew build` | 四版 Mixin 契约及最终发布 JAR 的 Minecraft 调用映射 | 最新支持的核心服务端一次 |
-| `./gradlew compatibilityCheck` | 四版所选 Mixin 的目标方法、调用／字段位置与配置归属 | 最新支持的核心服务端一次 |
+| `./gradlew build` | 清单内各版 Mixin 契约及最终发布 JAR 的 Minecraft 调用映射 | 最新正式版和指定每日构建的核心服务端 |
+| `./gradlew compatibilityCheck` | 清单内各版所选 Mixin 的目标方法、调用／字段位置与配置归属 | 最新正式版和指定每日构建的核心服务端 |
 | `./gradlew releaseMappingCheck` | 对照 MCP→SRG 映射检查发布 JAR 内的注入锚点与 refmap | 不启动游戏 |
-| `./gradlew compatibilityClientCheck` | — | 最新支持的核心客户端一次 |
-| `./gradlew compatibilityFullCheck` | 四版 | 四版服务端 + 四版客户端 |
+| `./gradlew compatibilityClientCheck` | — | 最新正式版和指定每日构建的核心客户端 |
+| `./gradlew compatibilityFullCheck` | 清单内各版 | 清单内各版的服务端和客户端 |
 | `./gradlew compatibility_2_9_0_beta_1` | — | 指定版本服务端一次 |
 | `./gradlew compatibilityClient_2_9_0_beta_1` | — | 指定版本客户端一次 |
 
 日常 CI 执行代表服务端和客户端；`alpha*` 标签或手动选择 `full_compatibility` 时执行完整构建与历史运行矩阵。Linux 无桌面环境使用 `xvfb-run -a` 启动客户端检查。
 
-这里验证的是四套已知整合包依赖组合，不是各依赖版本的排列组合。静态检查不能证明回调指令命中、运行结果或第三方模组交互安全，因此不能用其结果替代完整历史运行结论。依赖升级、修改注入位置或发布版本前运行 `compatibilityFullCheck`。
+矩阵按官方清单固定整合包的依赖组合。依赖升级、修改注入位置或发布版本前运行 `compatibilityFullCheck`；静态检查之后仍需验证实际类转换与游戏行为。
 
 检查任务记录成功凭据，并将实际运行类路径、测试 JAR、版本清单及环境配置纳入输入；输入未变时 Gradle 可跳过已通过任务。配置先生成内容摘要，Java properties 和 IC2 INI 的时间戳注释不参与摘要，实际配置值仍参与；其他配置文件按原始内容检查。修改代码或依赖后重新验证；要强制启动，使用 `--rerun-tasks`。静态报告在 `build/reports/mixins/`，逐项记录功能开关、目标类、注入方法及能力选择结果。
 
@@ -54,7 +59,7 @@ Apeiron 编译一次，运行时检测依赖类和方法，选择对应 Mixin �
 1. 执行 `./gradlew build compatibilityFullCheck productionVerificationJar`。
 2. 新建独立游戏实例，使用实际发布版 Forge、AE2、GT 及需要验证的可选模组；复制所需配置与脚本，不使用玩家存档。
 3. 在该实例中安装 `build/libs/apeiron-<版本>.jar`（不能用 `-dev.jar`），并加入 `build/verification/apeiron-production-verification.jar`。
-4. 用正常启动器启动客户端。验证模组会在所有模组加载完成后，强制加载当前启用的全部 Mixin 目标（包括延迟加载的界面类），到达客户端 Tick 后写入 `production-verification-passed.txt` 并退出。
-5. 确认进程成功退出且本轮生成成功文件，记录实际 JAR 的 SHA-256、依赖版本和日志。发布时上传相同文件；不能复用另一个包的成功凭据。
+4. 用正常启动器启动客户端。验证模组会加载当前启用的 Mixin 目标（包括延迟加载的界面类），新建单人世界并实际登录。玩家仍在世界中且集成服务端在登录后至少运行 200 Tick 时，写入 `production-verification-passed.txt` 并正常关闭客户端。
+5. 可用 Java 参数 `-Dapeiron.verify.mods=<模组ID>,<模组ID>` 指定必须加载的可选集成。进世界后还会用测试玩家账户验证超过 long 上限的无线扣电；装有 Infinity Cell 时，验证已安装通道的大数存取和 NBT 往返。确认进程成功退出且本轮生成成功文件；文件记录实际 JAR 的 SHA-256 及指定模组的版本。发布时使用同一个 JAR。
 
 正式安装验证需要已有的完整游戏环境，未默认加入每次日常构建。验证模组独立位于 `src/productionVerification`，不会打入发布 JAR 或源码包，验证完成后不应安装到玩家实例。

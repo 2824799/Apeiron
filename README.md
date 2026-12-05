@@ -8,9 +8,26 @@ Apeiron 是 **GT New Horizons（Minecraft 1.7.10）** 的扩展模组，适合�
 
 将下载的 Apeiron JAR 放入 `mods/` 文件夹。多人游戏需要客户端和服务端都安装，并保持版本、配置一致；更新时移除旧版 JAR。
 
-- **核心环境**：GTNH 版 GregTech 与 Applied Energistics 2。
-- **支持的整合包版本**：GTNH 2.9.0-beta-1、beta-2、beta-3、RC-1，同一个 JAR 自动适配。
-- **可选集成**：TST、GT Not Leisure、TecTech、AE2 Infinity Cell、Programmable Hatches 等。相关功能需要对应模组；上述整合包范围不代表所有历史第三方模组版本都兼容。
+- **GTNH 官方发布版**：`2.9.0-beta-1` 至 2.9.2（含 RC 和 2.9.0–2.9.2 正式版）。
+- **GTNH 官方 Daily**：当前支持基准为 `daily-2026-12-05+872`（AE2-NH 1.0.22）。后续 Daily 如更换 API，可能需要更新 Apeiron。
+
+发布版和 Daily 使用同一个 Apeiron JAR，按已安装的 GregTech 和 AE2 版本选择适配。
+
+### 可选模组版本
+
+| 模组 | Apeiron 支持的版本 | 适用条件 |
+| --- | --- | --- |
+| AE2 Infinity Cell | 1.0.5–1.0.7 | 大数库存、存取和显示；EU 通道需要 AppEU。 |
+| Applied Energistics: EU Network（AppEU） | 1.0.2–1.0.3 | 支持 Infinity Cell 的 EU 通道。 |
+| Programmable Hatches | 0.2.0p26–0.2.1p12 | 样板总成可识别编程器电路；0.2.1p12 可用于 2.9.2，暂不支持上述 Daily。 |
+| Twist Space Technology（TST） | 0.8.0-RC2.1–0.8.5 | 最新版适用于 2.9.2；0.8.5 暂不支持上述 Daily。 |
+| GT Not Leisure（GTNL） | 0.2.7-rc1–0.2.7 | 0.2.7 可用于 2.9.2，搭配 GTNLLib 1.1.11；暂不支持上述 Daily。 |
+| MessTech | 3.4 | 已接入的机器支持大数并行和无线能源；可用于 2.9.2，暂不支持上述 Daily。 |
+| EyeOfHarmonyBuffer | 1.5.0-pre7 | 按整合包搭配必要的兼容补丁；上述 Daily 需 EndPlan 0.1.1 的现有补丁。 |
+| Omni Ocular Unofficial | 1.6.0 | 支持轻量库存和配方预览。 |
+| GT-Steam-Reborn | 2.2.12 | 共存范围遵循上游要求：GTNH 2.9.0–2.9.2，搭配 MIAOKATZE Core 1.0.1。 |
+
+这些区间描述 Apeiron 对接的模组接口。可选模组需要能在所选 GTNH 版本上运行；模组与整合包之间的独立问题由上游或 EndPlan 处理。
 
 ## 从哪里开始
 
@@ -138,7 +155,7 @@ AE 接口终端的空位筛选按钮支持三种模式：显示所有接口、�
 | 无限合成存储器 | 用于 AE2 合成 CPU，提供无限合成存储容量；不会替代材料供应和加工机器。 |
 | 无限编程器电路提供器 | 81 个样本槽，将物品样本转换为无限供应的编程器电路；样本不消耗。也可放入预构电路提供器。需要 Programmable Hatches，有效联网时固定耗电 1,024 EU/t。 |
 | 创造 ME 物品／流体存储元件适配 | 为所配置资源提供无限供应，在终端中显示 `∞`。 |
-| AE2 Infinity Cell 适配 | 支持无限存储元件中的大数库存与存取；存储的资源仍需实际获取。 |
+| AE2 Infinity Cell 适配 | 支持无限存储元件中的大数库存与存取；兼容 1.0.7 将库存读写移入独立对象的实现。存储的资源仍需实际获取。 |
 
 ## 配置说明
 

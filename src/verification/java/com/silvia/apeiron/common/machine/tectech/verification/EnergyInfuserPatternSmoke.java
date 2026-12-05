@@ -26,6 +26,7 @@ import com.silvia.apeiron.common.machine.me.output.MTEInfiniteMEOutputAssembly;
 import com.silvia.apeiron.common.machine.me.output.verification.InfiniteMEOutputAssemblySmoke;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
@@ -40,7 +41,6 @@ import gregtech.api.metatileentity.implementations.MTEHatchInputBus;
 import gregtech.api.recipe.check.CheckRecipeResult;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import ic2.api.item.ElectricItem;
 import ic2.api.item.IElectricItem;
@@ -493,14 +493,14 @@ public final class EnergyInfuserPatternSmoke {
         MTEInfiniteEnergyHatch hatch = attach(fixture.machine, owner, ultimate);
         ((BigWirelessController) (Object) fixture.machine).getWirelessRecipeState()
             .setVoltageSetting(32);
-        WirelessNetworkManager.setUserEU(owner, BigInteger.ZERO);
+        WirelessTestAccounts.setBalance(owner, BigInteger.ZERO);
         check(
             !fixture.machine.attempt()
                 .wasSuccessful(),
             "empty wireless account accepted charging");
         fixture.machine.charge();
         check(ElectricItem.manager.getCharge(fixture.single()) == 0, "empty wireless account created item energy");
-        WirelessNetworkManager.setUserEU(owner, BigInteger.valueOf(1000));
+        WirelessTestAccounts.setBalance(owner, BigInteger.valueOf(1000));
         check(
             fixture.machine.getEUVar() == 0 && hatch.getEUVar() == 0,
             "wireless fixture unexpectedly has local energy");
@@ -512,7 +512,7 @@ public final class EnergyInfuserPatternSmoke {
         double accepted = ElectricItem.manager.getCharge(fixture.single());
         check(accepted == (ultimate ? 1000 : 32), "wireless IC2 charge ignored available balance/voltage");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(BigInteger.valueOf(1000 - (long) Math.ceil(accepted))),
             "wireless IC2 account debit differs from accepted charge");
         check(fixture.machine.getEUVar() == 0 && hatch.getEUVar() == 0, "wireless IC2 charging filled local buffers");
@@ -521,7 +521,7 @@ public final class EnergyInfuserPatternSmoke {
                 .getItemAmountBig()
                 .equals(HUGE),
             "wireless charge changed big item count");
-        WirelessNetworkManager.setUserEU(owner, BigInteger.ZERO);
+        WirelessTestAccounts.setBalance(owner, BigInteger.ZERO);
         NBTTagCompound before = fixture.buffer()
             .writeNBT();
         fixture.machine.charge();
@@ -530,7 +530,7 @@ public final class EnergyInfuserPatternSmoke {
                 fixture.buffer()
                     .writeNBT()),
             "starvation changed partial item charge or counts");
-        WirelessNetworkManager.setUserEU(owner, BigInteger.valueOf(100_000));
+        WirelessTestAccounts.setBalance(owner, BigInteger.valueOf(100_000));
         for (int i = 0; i < 1000 && ElectricItem.manager.getCharge(fixture.single())
             < ((IElectricItem) battery.getItem()).getMaxCharge(battery); i++) fixture.machine.charge();
         check(
@@ -551,7 +551,7 @@ public final class EnergyInfuserPatternSmoke {
         Fixture fixture = new Fixture(capacitor, BigInteger.ONE, true);
         UUID owner = UUID.randomUUID();
         attach(fixture.machine, owner, ultimate);
-        WirelessNetworkManager.setUserEU(owner, BigInteger.ONE);
+        WirelessTestAccounts.setBalance(owner, BigInteger.ONE);
         check(
             fixture.machine.attempt()
                 .wasSuccessful(),
@@ -560,14 +560,14 @@ public final class EnergyInfuserPatternSmoke {
         int accepted = rf.getEnergyStored(fixture.single());
         check(
             accepted > 0 && accepted <= GregTechAPI.mEUtoRF / 100
-                && WirelessNetworkManager.getUserEU(owner)
+                && WirelessTestAccounts.getBalance(owner)
                     .signum() == 0,
             "small wireless RF budget created free energy");
         ItemStack partial = fixture.single()
             .copy();
         fixture.machine.charge();
         check(ItemStack.areItemStacksEqual(partial, fixture.single()), "empty RF account changed the item");
-        WirelessNetworkManager.setUserEU(owner, HUGE);
+        WirelessTestAccounts.setBalance(owner, HUGE);
         BigInteger paid = BigInteger.ZERO;
         for (int i = 0; i < 10_000 && rf.getEnergyStored(fixture.single()) < rf.getMaxEnergyStored(capacitor); i++) {
             int old = rf.getEnergyStored(fixture.single());
@@ -582,7 +582,7 @@ public final class EnergyInfuserPatternSmoke {
             rf.getEnergyStored(fixture.single()) == rf.getMaxEnergyStored(capacitor),
             "large wireless RF account overflowed or failed to charge");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(HUGE.subtract(paid)),
             "RF account was debited more than actual accepted energy");
         fixture.machine.blocked = true;
@@ -606,7 +606,7 @@ public final class EnergyInfuserPatternSmoke {
                     .equals(BigInteger.ONE),
             "wireless charged RF item failed to reach ME output");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(HUGE.subtract(paid)) && fixture.machine.getEUVar() == 0,
             "completion debited charging energy again or filled local EU");
     }
@@ -620,10 +620,10 @@ public final class EnergyInfuserPatternSmoke {
         uum.setBaseMetaTileEntity(new BaseMetaTileEntity());
         uum.mFluid = Materials.UUMatter.getFluid(10);
         fixture.machine.mInputHatches.add(uum);
-        WirelessNetworkManager.setUserEU(owner, HUGE);
+        WirelessTestAccounts.setBalance(owner, HUGE);
         fixture.machine.outputAfterRecipe_EM();
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(HUGE) && uum.mFluid.amount == 10
                 && fixture.single()
                     .getItemDamage() == 25,
@@ -632,24 +632,24 @@ public final class EnergyInfuserPatternSmoke {
         fixture.machine.rejectRepairDrain = true;
         fixture.machine.outputAfterRecipe_EM();
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(HUGE) && uum.mFluid.amount == 100
                 && fixture.single()
                     .getItemDamage() == 25,
             "rejected repair fluid transaction did not refund energy");
         fixture.machine.rejectRepairDrain = false;
-        WirelessNetworkManager.setUserEU(owner, BigInteger.valueOf(24_999));
+        WirelessTestAccounts.setBalance(owner, BigInteger.valueOf(24_999));
         fixture.machine.outputAfterRecipe_EM();
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(BigInteger.valueOf(24_999)) && uum.mFluid.amount == 100,
             "insufficient repair balance consumed materials");
-        WirelessNetworkManager.setUserEU(owner, HUGE);
+        WirelessTestAccounts.setBalance(owner, HUGE);
         fixture.machine.outputAfterRecipe_EM();
         check(
             fixture.single()
                 .getItemDamage() == 0 && uum.mFluid.amount == 75
-                && WirelessNetworkManager.getUserEU(owner)
+                && WirelessTestAccounts.getBalance(owner)
                     .equals(HUGE.subtract(BigInteger.valueOf(25_000))),
             "wireless repair charged the wrong account/cost or failed to repair");
         check(fixture.machine.getEUVar() == 0, "wireless repair altered local EU");

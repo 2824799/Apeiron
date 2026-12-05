@@ -32,6 +32,7 @@ import com.silvia.apeiron.common.machine.quantum.MTEQuantumEnhancementModule;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
 import com.silvia.apeiron.mixin.gregtech.output.MultiBlockProcessingAccessor;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.api.AEApi;
 import appeng.api.storage.data.IAEStack;
@@ -52,7 +53,6 @@ import gregtech.api.util.GTRecipeBuilder;
 import gregtech.api.util.GTRecipeConstants;
 import gregtech.common.misc.GlobalEnergyWorldSavedData;
 import gregtech.common.misc.GlobalVariableStorage;
-import gregtech.common.misc.WirelessNetworkManager;
 import gregtech.common.misc.spaceprojects.SpaceProjectManager;
 import gtPlusPlus.xmod.gregtech.api.enums.GregtechItemList;
 import gtPlusPlus.xmod.gregtech.common.tileentities.machines.multi.production.MTEQuantumForceTransformer;
@@ -188,7 +188,7 @@ public final class QuantumEnhancementSmoke {
             ultimate ? ApeironMachines.ULTIMATE_ENERGY_HATCH_OFFSET : ApeironMachines.INFINITE_ENERGY_HATCH_OFFSET);
         UUID owner = UUID.randomUUID();
         energy.setOwnerUuid(owner);
-        WirelessNetworkManager.setUserEU(owner, BigInteger.TEN.pow(100));
+        WirelessTestAccounts.setBalance(owner, BigInteger.TEN.pow(100));
         MTEInfiniteEnergyHatch hatch = (MTEInfiniteEnergyHatch) energy.getMetaTileEntity();
         controller.mEnergyHatches.add(hatch);
         ApeironMachineTile module = tile(ApeironMachines.QUANTUM_ENHANCEMENT_OFFSET);
@@ -273,9 +273,9 @@ public final class QuantumEnhancementSmoke {
             restoredState.getParallelsBig()
                 .equals(HUGE) && restoredState.isRunning(),
             "save lost enhanced recipe");
-        WirelessNetworkManager.setUserEU(hatch.getOwnerUuid(), BigInteger.ZERO);
+        WirelessTestAccounts.setBalance(hatch.getOwnerUuid(), BigInteger.ZERO);
         check(!controller.onRunningTick(null) && state.isRunning(), "unaffordable tick discarded recipe");
-        WirelessNetworkManager.setUserEU(hatch.getOwnerUuid(), before);
+        WirelessTestAccounts.setBalance(hatch.getOwnerUuid(), before);
         for (int tick = 0; tick < controller.mMaxProgresstime; tick++)
             check(controller.onRunningTick(null), "wireless debit failed");
         check(

@@ -24,13 +24,13 @@ import com.silvia.apeiron.common.machine.block.ApeironMachineTile;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.common.machine.tectech.MTEEyeOfHarmonyEnhancementModule;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import gregtech.api.enums.Materials;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.BaseMetaTileEntity;
 import gregtech.api.metatileentity.implementations.MTEHatchInputBus;
 import gregtech.api.recipe.check.CheckRecipeResult;
-import gregtech.common.misc.WirelessNetworkManager;
 import gtneioreplugin.plugin.block.BlockDimensionDisplay;
 import gtneioreplugin.plugin.block.ModBlocks;
 import tectech.TecTech;
@@ -76,7 +76,7 @@ public final class EyeOfHarmonyCycleSmoke {
         throws ReflectiveOperationException {
         int completed = ticks / duration;
         Fixture eye = new Fixture(recipe, duration, completed + 1, true);
-        BigInteger before = WirelessNetworkManager.getUserEU(eye.owner);
+        BigInteger before = WirelessTestAccounts.getBalance(eye.owner);
         TileEntity renderer = null;
         for (int tick = 1; tick <= ticks; tick++) {
             eye.tick(tick + 200L);
@@ -98,7 +98,7 @@ public final class EyeOfHarmonyCycleSmoke {
                 .equals(eye.fluidsPerBatch.multiply(BigInteger.valueOf(completed))),
             "completed fluid products duplicated or lost");
         check(
-            WirelessNetworkManager.getUserEU(eye.owner)
+            WirelessTestAccounts.getBalance(eye.owner)
                 .equals(
                     before.add(eye.inputEU.multiply(BigInteger.valueOf(eye.started)))
                         .add(eye.outputEU.multiply(BigInteger.valueOf(eye.completed)))),
@@ -113,19 +113,19 @@ public final class EyeOfHarmonyCycleSmoke {
         eye.tick(201L);
         check(eye.completed == 1 && eye.started == 1, "one supplied batch did not finish in one tick");
         check(!eye.tile.isActive() && eye.world.renderer == null, "missing inputs kept the animation alive");
-        BigInteger energy = WirelessNetworkManager.getUserEU(eye.owner);
+        BigInteger energy = WirelessTestAccounts.getBalance(eye.owner);
         for (int tick = 202; tick < 210; tick++) eye.tick(tick);
         check(
-            eye.completed == 1 && WirelessNetworkManager.getUserEU(eye.owner)
+            eye.completed == 1 && WirelessTestAccounts.getBalance(eye.owner)
                 .equals(energy),
             "starved machine repeated output or debit");
         Fixture noPower = new Fixture(recipe, 1, 1, true);
-        WirelessNetworkManager.setUserEU(noPower.owner, BigInteger.ZERO);
+        WirelessTestAccounts.setBalance(noPower.owner, BigInteger.ZERO);
         noPower.tick(201L);
         check(
             noPower.started == 0 && noPower.completed == 0 && noPower.world.renderer == null,
             "insufficient startup power ran the recipe");
-        WirelessNetworkManager.setUserEU(noPower.owner, BigInteger.TEN.pow(60));
+        WirelessTestAccounts.setBalance(noPower.owner, BigInteger.TEN.pow(60));
         noPower.tick(202L);
         check(noPower.completed == 1, "refunded/reserved input could not resume after power returned");
     }
@@ -197,7 +197,7 @@ public final class EyeOfHarmonyCycleSmoke {
             set(this, "spacetimeCompressionFieldMetadata", 0);
             set(this, "timeAccelerationFieldMetadata", 2);
             set(this, "stabilisationFieldMetadata", 0);
-            WirelessNetworkManager.setUserEU(owner, BigInteger.TEN.pow(60));
+            WirelessTestAccounts.setBalance(owner, BigInteger.TEN.pow(60));
         }
 
         private void tick(long tick) {

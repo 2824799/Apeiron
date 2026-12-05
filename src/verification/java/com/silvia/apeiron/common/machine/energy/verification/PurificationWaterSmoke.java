@@ -23,6 +23,7 @@ import com.silvia.apeiron.common.machine.me.stocking.verification.StockingInputs
 import com.silvia.apeiron.common.machine.output.BigMachineOutputQueue;
 import com.silvia.apeiron.common.machine.registration.ApeironMachines;
 import com.silvia.apeiron.config.ApeironConfig;
+import com.silvia.apeiron.verification.WirelessTestAccounts;
 
 import appeng.api.networking.energy.IEnergyGrid;
 import appeng.api.networking.storage.IStorageGrid;
@@ -222,7 +223,14 @@ public final class PurificationWaterSmoke {
                 8,
                 new String[0],
                 null);
-            control.setBaseMetaTileEntity(new BaseMetaTileEntity());
+            control.setBaseMetaTileEntity(new BaseMetaTileEntity() {
+
+                @Override
+                public void setStrongOutputRedstoneSignal(net.minecraftforge.common.util.ForgeDirection side,
+                    byte strength) {
+                    // This detached fixture has no world to receive the redstone block event.
+                }
+            });
             field(MTEPurificationUnitDegasser.class, "controlHatch").set(unit, control);
         }
     }
@@ -691,7 +699,7 @@ public final class PurificationWaterSmoke {
         UUID owner = UUID.randomUUID();
         BigInteger initialEnergy = BigInteger.TEN.pow(60);
         WirelessNetworkManager.strongCheckOrAddUser(owner);
-        WirelessNetworkManager.setUserEU(owner, initialEnergy);
+        WirelessTestAccounts.setBalance(owner, initialEnergy);
         ApeironMachineTile energy = new ApeironMachineTile();
         energy.setInitialValuesAsNBT(
             null,
@@ -814,11 +822,11 @@ public final class PurificationWaterSmoke {
                 ((BigWirelessController) restoredPlant).getRecipeEUtBig()
                     .equals(power),
                 "reload lost full cycle power before units relinked");
-            BigInteger beforeRelink = WirelessNetworkManager.getUserEU(owner);
+            BigInteger beforeRelink = WirelessTestAccounts.getBalance(owner);
             tick.invoke(restoredPlant);
             resumedTicks++;
             check(
-                WirelessNetworkManager.getUserEU(owner)
+                WirelessTestAccounts.getBalance(owner)
                     .equals(beforeRelink.subtract(power)),
                 "plant undercharged while restored units were still relinking");
             for (int kind = 0; kind < 8; kind++) {
@@ -850,7 +858,7 @@ public final class PurificationWaterSmoke {
         for (int elapsed = ticks / 2 + resumedTicks; elapsed < ticks; elapsed++) tick.invoke(plant);
         check(plant.mMaxProgresstime == 0, "ultimate plant cycle did not finish");
         check(
-            WirelessNetworkManager.getUserEU(owner)
+            WirelessTestAccounts.getBalance(owner)
                 .equals(initialEnergy.subtract(power.multiply(BigInteger.valueOf(ticks)))),
             "ultimate plant charged incorrect cycle energy");
         for (int kind = 0; kind < 8; kind++) {
@@ -889,7 +897,7 @@ public final class PurificationWaterSmoke {
         BigInteger unitCost = BigInteger.valueOf(unit.getBasePowerUsage())
             .multiply(BigInteger.valueOf(20));
         WirelessNetworkManager.strongCheckOrAddUser(owner);
-        WirelessNetworkManager.setUserEU(owner, unitCost.multiply(BigInteger.valueOf(7)));
+        WirelessTestAccounts.setBalance(owner, unitCost.multiply(BigInteger.valueOf(7)));
         Fixture input = new Fixture(false);
         IAEStack<?> water = AEFluidStack.create(new FluidStack(FluidRegistry.WATER, 1));
         input.store(0, water, STOCK);
